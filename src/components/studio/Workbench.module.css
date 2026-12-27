@@ -1,0 +1,72 @@
+.stage {
+  scroll-margin-block-start: var(--step);
+}
+
+.controls :global(.generator) {
+  gap: 14px;
+}
+
+.controls :global(.pick) {
+  min-height: 108px;
+  padding-block: 10px;
+}
+
+.controls :global(.job-list) {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--pad) 10px;
+}
+
+.controls :global(.job-row) {
+  flex: 1;
+  max-height: 108px;
+  gap: 10px;
+}
+
+.controls :global(.row-body) {
+  align-self: stretch;
+  gap: 12px;
+}
+
+/* Stacking duration and creation time leaves more space for model names. */
+@container (min-width: 460px) {
+  .controls :global(.row-body) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: 0;
+  }
+
+  .controls :is(:global(.track-icon), :global(.track-meta), :global(.status)) {
+    grid-row: 1 / 3;
+  }
+
+  .controls :global(.status) {
+    grid-column: 4;
+  }
+
+  .controls :is(:global(.job-params), :global(.job-date)) {
+    display: block;
+    grid-column: 3;
+    text-align: right;
+    width: auto;
+  }
+
+  .controls :global(.job-date) {
+    font-size: 12px;
+  }
+}
+
+@container (width < 460px) {
+  .controls :is(:global(.job-params), :global(.job-date)) {
+    display: none;
+  }
+}
+
+@media (max-width: 730px) {
+  .controls :global(.job-row) {
+    min-height: 66px;
+  }
+}

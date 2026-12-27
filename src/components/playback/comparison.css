@@ -1,0 +1,68 @@
+.stage .preview {
+  container-name: score-panel;
+}
+.preview .compare-original {
+  font-size: 12px;
+  color: #625d99;
+  border-color: #dcd9f0;
+  background: #f7f6fc;
+}
+.preview .compare-original[aria-expanded="true"] {
+  color: var(--contrast);
+  border-color: #f5beb8;
+  background: var(--tint);
+}
+.preview .chart-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.7cqi, 22px);
+  flex: 1;
+}
+.preview .chart-pair figure {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  container-type: inline-size;
+}
+.preview .chart-pair figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.preview .chart-pair strong {
+  font-size: 13px;
+  color: var(--contrast);
+}
+.preview .chart-pair figure + figure strong {
+  color: #625d99;
+}
+.preview .chart-pair .note-legend {
+  order: 0;
+  width: 100%;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 19px;
+}
+/* The pane containers size their legends. Only the whole panel controls stacking. */
+@container score-panel (max-width: 590px) {
+  .preview .chart-pair {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+  }
+  .stage .preview .chart-pair .roll {
+    min-height: clamp(180px, 27svh, 300px);
+  }
+  .stage .preview:fullscreen .chart-pair .roll {
+    min-height: 130px;
+  }
+}
+@media (max-height: 670px) {
+  .preview:fullscreen .chart-pair .note-legend {
+    display: none;
+  }
+}

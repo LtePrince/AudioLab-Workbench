@@ -1,0 +1,9 @@
+/node_modules/
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+# Local theme artwork. See docs/design/visual.md.
+/public/art/*.png
+/public/art/*.jpg

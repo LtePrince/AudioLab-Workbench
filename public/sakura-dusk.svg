@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+  <title>樱花暮色</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#172040"/><stop offset=".46" stop-color="#344878"/>
+      <stop offset=".71" stop-color="#696498"/><stop offset=".83" stop-color="#b580a3"/><stop offset=".93" stop-color="#524475"/><stop offset="1" stop-color="#282b52"/>
+    </linearGradient>
+    <radialGradient id="haze"><stop stop-color="#fff4d8" stop-opacity=".55"/><stop offset=".2" stop-color="#ffd9fe" stop-opacity=".16"/><stop offset="1" stop-color="#ffd9fe" stop-opacity="0"/></radialGradient>
+    <linearGradient id="petals" x2=".75" y2="1"><stop stop-color="#ffdfef"/><stop offset="1" stop-color="#cc769f"/></linearGradient>
+    <path id="b" d="M0 0Q-10-10-4-19L0-16 4-19Q10-10 0 0Z"/>
+    <g id="flower" fill="url(#petals)">
+      <use xlink:href="#b"/><use xlink:href="#b" transform="rotate(72)"/><use xlink:href="#b" transform="rotate(144)"/><use xlink:href="#b" transform="rotate(216)"/><use xlink:href="#b" transform="rotate(288)"/>
+      <circle fill="#ffebd7" r="3"/>
+    </g>
+    <g id="spray">
+      <use xlink:href="#flower" transform="translate(-20 9) rotate(34) scale(.66)"/>
+      <use xlink:href="#flower" transform="translate(16 -14) scale(.87)"/>
+      <use xlink:href="#flower" transform="rotate(17)"/>
+      <use xlink:href="#flower" transform="translate(34 4) rotate(8) scale(.53)"/>
+      <use xlink:href="#b" transform="translate(14 8) rotate(113) scale(.48)" fill="#eca9d9"/>
+    </g>
+    <g id="branch">
+      <path d="M-10 37Q34 94 113 99L159 74 195 67 160 79 121 101 167 111 202 108 166 116Q144 116 96 105L74 102 105 133 140 134 106 136 152 159 177 165 150 164 94 139 56 96Q2 79-10 61Z" fill="#241f40"/>
+      <use xlink:href="#spray" transform="translate(40 75) rotate(32) scale(1.66)"/>
+      <use xlink:href="#spray" transform="translate(109 93) rotate(5)"/>
+      <use xlink:href="#spray" transform="translate(184 70) rotate(-24) scale(.71)"/>
+      <use xlink:href="#spray" transform="translate(154 158) rotate(31) scale(.79)"/>
+      <use xlink:href="#spray" transform="translate(105 133) rotate(47) scale(.73)"/>
+      <use xlink:href="#spray" transform="translate(196 110) scale(.48)"/>
+    </g>
+    <g id="dust" fill="#fff4f9">
+      <circle cx="61" cy="23" r="1"/><circle cx="122" cy="15" r="1.3"/>
+      <circle cx="90" cy="103" r="1.2"/><circle cx="158" cy="53" r="1"/>
+      <circle cx="33" cy="148" r="1"/><circle cx="187" cy="77" r=".8"/>
+      <path d="M29 50l1 5 5 1-5 1-1 5-1-5-5-1 5-1Z"/>
+    </g>
+    <g id="fall" fill="url(#petals)">
+      <use xlink:href="#b" transform="translate(65 232) rotate(30) scale(.68 .5)"/>
+      <use xlink:href="#b" transform="translate(123 329) rotate(62) scale(.48 .7)"/>
+      <use xlink:href="#b" transform="translate(208 262) rotate(34) scale(.55)"/>
+      <use xlink:href="#b" transform="translate(159 190) rotate(80) scale(.31)"/>
+      <use xlink:href="#b" transform="translate(21 390) rotate(67) scale(.64)"/>
+      <use xlink:href="#b" transform="translate(159 498) rotate(-52) scale(.6 .88)"/>
+      <use xlink:href="#b" transform="translate(118 552) rotate(25) scale(.36)"/>
+      <use xlink:href="#b" transform="translate(38 614) rotate(120) scale(.73)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v800H0z"/>
+  <circle cx="1288" cy="228" r="191" fill="url(#haze)"/>
+  <circle cx="1288" cy="228" r="25" fill="#fff2e9" opacity=".9"/>
+  <g opacity=".64">
+    <use xlink:href="#dust" x="11" y="166"/><use xlink:href="#dust" x="90" y="339"/>
+    <use xlink:href="#dust" x="1227" y="80"/><use xlink:href="#dust" x="1190" y="284"/>
+    <use xlink:href="#dust" x="1292" y="404"/><use xlink:href="#dust" x="300" y="15"/>
+    <use xlink:href="#dust" x="906" y="105"/><use xlink:href="#dust" x="558" y="282"/>
+  </g>
+  <g fill="#ffe1ef" opacity=".095">
+    <path d="M0 284L452 393 175 345 212 360 0 321ZM1440 181L1073 295 1312 241 1289 251 1440 214Z"/>
+    <path d="M1440 422L1192 486 1277 476 1066 527 1440 458ZM0 509L416 580 154 550 231 565 0 550Z"/>
+  </g>
+  <path fill="#605b87" d="M0 579L72 600 98 595 158 626 180 623 220 643 671 675 1082 657 1210 631 1262 601 1280 603 1374 553 1440 547V800H0Z"/>
+  <path fill="#424875" d="M0 612L65 625 170 671 362 680 869 718 1137 683 1303 654 1383 616 1440 600V800H0Z"/>
+  <path fill="#282d52" d="M0 634L114 681 128 681 167 696 342 709 659 747 1149 727 1279 690 1338 680 1410 642 1440 637V800H0Z"/>
+  <path fill="#181d39" d="M0 705L170 749 364 760 632 799 1120 781 1311 740 1440 676V800H0Z"/>
+  <use xlink:href="#branch" opacity=".76" transform="translate(0 -28) scale(1.07)"/>
+  <use xlink:href="#branch" opacity=".51" transform="translate(1440 -35) scale(-.82 .87)"/>
+  <use xlink:href="#fall" opacity=".6"/>
+  <use xlink:href="#fall" opacity=".54" transform="translate(1440 -110) scale(-1 1)"/>
+</svg>

@@ -1,0 +1,14 @@
+.brass:global(.banner-art) {
+  background-image: url(/art/brass.jpg);
+  background-size: max(100%, clamp(690px, 130vw, 960px)) auto;
+  background-position: 85% 11%;
+}
+
+/* The vertical wallpaper places all five faces along its midline. */
+.riverside:global(.banner-art) {
+  width: min(53%, 566px);
+  background-image: url(/art/riverside.jpg);
+  background-size: clamp(100%, 300px, 142%) auto;
+  background-position: right 51%;
+  mask-image: linear-gradient(90deg, transparent, black 23%);
+}

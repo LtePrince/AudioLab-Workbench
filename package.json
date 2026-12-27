@@ -1,0 +1,31 @@
+{
+  "name": "audiolab-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 18764",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 18764",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "format": "prettier --write src tests"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5",
+    "lucide-react": "^0.577.0",
+    "next": "16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}

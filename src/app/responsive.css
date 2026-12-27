@@ -1,0 +1,458 @@
+@media (max-width: 1100px) {
+  .bar nav {
+    gap: 16px;
+  }
+  .bar nav a {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .connection {
+    font-size: 12px;
+  }
+  .banner-art {
+    width: 92%;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.13fr);
+  }
+  .transport {
+    gap: 9px;
+  }
+  .transport .icon-btn {
+    width: 25px;
+  }
+  .view-switch button {
+    padding: 5px 9px;
+  }
+  .job-params {
+    width: 20%;
+  }
+}
+@media (max-width: 900px) {
+  .wrap {
+    width: 94%;
+  }
+  .bar {
+    gap: 8px;
+  }
+  .brand {
+    font-size: 22px;
+    gap: 3px;
+  }
+  .brand span {
+    width: 31px;
+  }
+  .avatar {
+    margin-left: 4px;
+    width: 32px;
+    height: 32px;
+  }
+  .bar nav {
+    gap: 10px;
+  }
+  .bar nav a {
+    font-size: 13px;
+  }
+  .bar nav svg {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+  }
+  .generator,
+  .preview {
+    gap: 15px;
+  }
+  .card {
+    padding: 18px;
+  }
+  .tuning {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .transport .reset {
+    display: none;
+  }
+  .transport .play {
+    width: 32px;
+    height: 32px;
+  }
+  .track-identity {
+    gap: 8px;
+  }
+  .mini-art {
+    display: none;
+  }
+  .track-meta small {
+    font-size: 11px;
+  }
+  .stage .preview {
+    min-height: 420px;
+  }
+  .job-list {
+    padding-block: 15px 8px;
+  }
+  .curves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .job-date {
+    width: 23%;
+  }
+  .banner-main {
+    min-height: 165px;
+  }
+  .banner-art {
+    width: 100%;
+  }
+  .banner p {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  .banner h1,
+  .banner-main h1 {
+    font-size: 31px;
+  }
+  .banner:not(.banner-main) .banner-copy {
+    max-width: 44%;
+  }
+  .spark {
+    display: none;
+  }
+  .release-actions {
+    gap: 12px;
+  }
+  .release-actions .muted {
+    font-size: 12px;
+  }
+}
+@media (max-width: 730px) {
+  :root {
+    --step: 16px;
+    --pad: 18px;
+  }
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .bar {
+    height: auto;
+    padding-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 5px;
+  }
+  .connection {
+    justify-self: end;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .bar nav {
+    grid-area: 2/1/3/3;
+    justify-content: space-between;
+    height: 42px;
+    gap: 4px;
+  }
+  .bar nav a {
+    justify-content: center;
+    font-size: 14px;
+    padding: 0 2px;
+    gap: 5px;
+  }
+  .bar nav svg {
+    display: block;
+    width: 16px;
+  }
+  .banner,
+  .banner-main {
+    border-radius: 16px;
+    padding: 18px 20px;
+    min-height: 137px;
+  }
+  .banner-copy,
+  .banner:not(.banner-main) .banner-copy {
+    max-width: 52%;
+  }
+  .banner-art {
+    background-position: 78% 26%;
+  }
+  .banner-main .banner-art {
+    background-position: 82% 21%;
+  }
+  .banner p,
+  .banner-main p {
+    display: none;
+  }
+  .banner h1,
+  .banner-main h1 {
+    font-size: 27px;
+    letter-spacing: 0.3px;
+    margin: 6px 0 0;
+  }
+  .kicker {
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+  .kicker i {
+    width: 16px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .generator,
+  .stage .preview {
+    gap: 14px;
+  }
+  .card {
+    border-radius: 16px;
+  }
+  .pick {
+    min-height: 108px;
+    gap: 4px;
+    padding-block: 12px;
+  }
+  .pick-icon {
+    width: 33px;
+    height: 33px;
+    margin-bottom: 4px;
+  }
+  .pick-icon svg {
+    width: 20px;
+  }
+  .tuning {
+    grid-template-columns: 1.6fr 1fr;
+  }
+  .transport .reset,
+  .mini-art {
+    display: grid;
+  }
+  .field-line,
+  .tuning label {
+    font-size: 13px;
+  }
+  .stage .preview {
+    min-height: 405px;
+  }
+  .job-date,
+  .job-params {
+    display: none;
+  }
+  .job-row,
+  .job-row .row-body {
+    gap: 9px;
+  }
+  .track-icon {
+    width: 35px;
+    height: 35px;
+  }
+  .track-icon svg {
+    width: 19px;
+  }
+  .toolbar {
+    gap: 8px;
+  }
+  .toolbar .search {
+    flex: 1 0 100%;
+  }
+  .toolbar select {
+    min-width: 100px;
+    flex: 1;
+    font-size: 13px;
+  }
+  .toolbar .push {
+    font-size: 13px;
+  }
+  .release-body {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .release-row {
+    padding-block: 16px;
+  }
+  .release-info .muted {
+    font-size: 12px;
+  }
+  .registry .card-head small {
+    font-size: 11px;
+  }
+  .foot {
+    flex-direction: column;
+    gap: 5px;
+    text-align: center;
+    font-size: 10px;
+  }
+  .training h2 {
+    font-size: 16px;
+  }
+  .progress-row {
+    gap: 8px;
+  }
+  .run-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 14px;
+    padding-block: 14px;
+  }
+  .run-stats div:nth-child(3) {
+    border: none;
+  }
+  .run-stats dd {
+    font-size: 17px;
+  }
+  .run-stats dt {
+    font-size: 12px;
+  }
+  .run-facts {
+    gap: 3px 12px;
+  }
+  .curves-title h3 {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .curve text {
+    font-size: 14px;
+  }
+  .curve h3 {
+    font-size: 13px;
+  }
+  .comparison .card-head {
+    flex-wrap: wrap;
+  }
+  .curve {
+    padding: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .banner,
+  .banner-main {
+    min-height: 120px;
+    padding-inline: 17px;
+  }
+  .banner h1,
+  .banner-main h1 {
+    font-size: 25px;
+  }
+  .banner-main h1 svg,
+  .banner h1 svg {
+    margin-left: 5px;
+  }
+  .kicker {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+  .bar nav a {
+    font-size: 13px;
+  }
+  .mini-art {
+    display: none;
+  }
+  .job-row .track-meta strong {
+    font-size: 14px;
+  }
+  .chart-note {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .track-identity {
+    gap: 6px;
+  }
+  .track-meta small {
+    font-size: 11px;
+  }
+  .track-meta strong {
+    font-size: 15px;
+  }
+  .transport {
+    gap: 8px;
+  }
+  .transport .reset {
+    display: none;
+  }
+  .view-switch button {
+    padding-inline: 8px;
+  }
+  .tags h3 {
+    font-size: 15px;
+  }
+  .tags {
+    gap: 6px;
+  }
+  .stage .preview {
+    min-height: 395px;
+  }
+}
+@media (max-width: 390px) {
+  .wrap {
+    width: calc(100% - 24px);
+  }
+  .banner,
+  .banner-main {
+    min-height: 108px;
+  }
+  .banner h1,
+  .banner-main h1 {
+    font-size: 23px;
+  }
+  .bar nav svg,
+  .banner h1 svg,
+  .track-icon,
+  .chart-note svg {
+    display: none;
+  }
+  .card {
+    padding: 15px;
+  }
+  .view-switch button {
+    padding-inline: 6px;
+  }
+  .toolbar .push {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .exports {
+    gap: 6px;
+  }
+  .exports .outline {
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .version-picker,
+  .version-picker label {
+    gap: 6px;
+  }
+  .version-picker {
+    padding: 5px 8px;
+  }
+  .version-picker label svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .exports a.outline svg {
+    display: none;
+  }
+  .version-picker button svg {
+    display: none;
+  }
+  .preview h2 {
+    gap: 5px;
+  }
+}
+@media (max-width: 730px) {
+  .stage .preview .roll {
+    min-height: clamp(350px, 54svh, 540px);
+  }
+}
+@media (max-width: 360px) {
+  .preview h2 {
+    font-size: 15px;
+  }
+  .preview h2 svg {
+    display: none;
+  }
+  .preview .card-head {
+    gap: 4px;
+  }
+}

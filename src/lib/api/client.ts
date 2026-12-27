@@ -1,0 +1,83 @@
+import type {
+  Chart,
+  Health,
+  Job,
+  Model,
+  ReleaseAction,
+  Run,
+  Song,
+} from "@/types/studio";
+import { normalizeChart } from "@/lib/studio";
+import type { Publication } from "@/types/models";
+
+async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch("/api/v1/" + path, {
+    ...options,
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw Error(
+      typeof error?.detail === "string"
+        ? error.detail
+        : error?.detail?.[0]?.msg || "请求失败（" + response.status + "）",
+    );
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+export const health = (signal: AbortSignal) =>
+  api<Health>("health", { signal });
+export const models = (signal: AbortSignal) =>
+  api<Model[]>("models", { signal });
+export const publicationLog = (signal: AbortSignal) =>
+  api<Publication[]>("models/releases", { signal });
+export const jobs = (signal: AbortSignal) => api<Job[]>("jobs", { signal });
+export const songs = (signal: AbortSignal) => api<Song[]>("songs", { signal });
+const songPath = (id: string) => "songs/" + encodeURIComponent(id);
+export const song = (id: string, signal: AbortSignal) =>
+  api<Song>(songPath(id), { signal });
+export const songMediaUrl = (
+  id: string,
+  kind: "audio" | "cover" | "illustration",
+) => "/api/v1/" + songPath(id) + "/" + kind;
+export const songResult = (id: string, signal: AbortSignal) =>
+  api<Chart>(songPath(id) + "/result", { signal }).then(normalizeChart);
+export async function songFile(id: string, signal: AbortSignal) {
+  const track = await song(id, signal);
+  const response = await fetch(songMediaUrl(id, "audio"), { signal });
+  if (!response.ok) throw Error("载入原曲失败，请检查曲目库中的音频。");
+  const name = track.name.replace(/[/\\]/g, "_") + ".ogg";
+  return {
+    audio: new File([await response.blob()], name, { type: "audio/ogg" }),
+    bpm: track.bpm,
+  };
+}
+export const runs = (signal: AbortSignal) => api<Run[]>("training", { signal });
+export const jobPath = (id: string) => "jobs/" + encodeURIComponent(id);
+export const job = (id: string, signal: AbortSignal) =>
+  api<Job>(jobPath(id), { signal });
+export const mediaUrl = (id: string, artifact: "audio" | "chart" | "package") =>
+  "/api/v1/" + jobPath(id) + "/" + artifact;
+export const result = (id: string, signal: AbortSignal) =>
+  api<Chart>(jobPath(id) + "/result", { signal }).then(normalizeChart);
+export const release = (id: string, action: ReleaseAction) =>
+  api<Model>("models/" + encodeURIComponent(id) + "/" + action, {
+    method: "POST",
+  });
+export const submit = (
+  file: File,
+  model: string,
+  density: number,
+  bpm: string,
+) => {
+  const data = new FormData();
+  data.set("file", file);
+  data.set("model_id", model);
+  data.set("density", String(density));
+  if (bpm.trim()) data.set("bpm", bpm);
+  return api<Job>("jobs", { method: "POST", body: data });
+};
+export const removeJob = (id: string) =>
+  api<void>(jobPath(id), { method: "DELETE" });
