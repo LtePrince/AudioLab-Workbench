@@ -25,6 +25,7 @@ import {
   libraryQuery,
   matchOriginal,
   readFilters,
+  songDetailPath,
   type View,
 } from "@/lib/library";
 import { busy, date, modelLabel, time, title } from "@/lib/studio";
@@ -269,7 +270,7 @@ function Information({
         )}
         <div className={css.actions}>
           {job && song && (
-            <Link className="text-link" href={"/library/songs/" + song.id}>
+            <Link className="text-link" href={songDetailPath(song.id)}>
               <Disc3 size={15} />
               原曲详情
             </Link>
@@ -280,7 +281,10 @@ function Information({
             </Link>
           )}
           {!job && song && (
-            <Link className="outline" href={"/?song=" + song.id}>
+            <Link
+              className="outline"
+              href={{ pathname: "/", query: { song: song.id } }}
+            >
               <WandSparkles size={15} />
               在工作台推理
             </Link>

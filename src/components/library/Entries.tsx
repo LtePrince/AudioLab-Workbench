@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight, Clock3, Disc3, Music2, AudioLines } from "lucide-react";
 import { songMediaUrl } from "@/lib/api/client";
 import { date, modelLabel, percent, time, title } from "@/lib/studio";
-import { tagHelp } from "@/lib/library";
+import { songDetailPath, tagHelp } from "@/lib/library";
 import type { Job, Model, Song } from "@/types/studio";
 import css from "./Library.module.css";
 
@@ -51,7 +51,7 @@ export function SongCard({ song, query }: { song: Song; query: string }) {
   return (
     <Link
       prefetch={false}
-      href={"/library/songs/" + song.id + query}
+      href={songDetailPath(song.id) + query}
       className={css.songCard}
       aria-label={
         song.name +

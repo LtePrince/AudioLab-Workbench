@@ -33,6 +33,32 @@ export const defaultFilters = {
 export type Filters = typeof defaultFilters;
 export type View = "songs" | "jobs";
 
+export function songDetailPath(id: string) {
+  return "/library/songs/" + encodeURIComponent(id);
+}
+
+// Catalog IDs are folder names, not opaque hashes.
+export function readSongId(value: unknown) {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value === "." ||
+    value === ".." ||
+    /[/\\\0]/.test(value)
+  )
+    return undefined;
+  return value;
+}
+
+// Dynamic path segments arrive encoded, unlike the workbench search params.
+export function readSongSegment(segment: string) {
+  try {
+    return readSongId(decodeURIComponent(segment));
+  } catch {
+    return undefined;
+  }
+}
+
 export function readFilters(
   params: Pick<URLSearchParams, "get" | "getAll">,
 ): Filters {

@@ -1,9 +1,14 @@
 import { Hero } from "@/components/layout/Hero";
 import { Workbench } from "@/components/studio/Workbench";
+import { readSongId } from "@/lib/library";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ job?: string; song?: string; model?: string }>;
+  searchParams: Promise<{
+    job?: string;
+    song?: string | string[];
+    model?: string;
+  }>;
 }) {
   const params = await searchParams;
   const model = typeof params.model === "string" ? params.model : undefined;
@@ -11,10 +16,7 @@ export default async function Page({
     typeof params.job === "string" && /^[\da-f]{32}$/.test(params.job)
       ? params.job
       : undefined;
-  const song =
-    typeof params.song === "string" && /^[\da-f]{20}$/.test(params.song)
-      ? params.song
-      : undefined;
+  const song = readSongId(params.song);
   return (
     <>
       <Hero

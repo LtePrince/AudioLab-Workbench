@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { forward } from "@/lib/server/upstream";
-import { submit, release, removeJob } from "@/lib/api/client";
+import { songFile, submit, release, removeJob } from "@/lib/api/client";
 
 const base = "http://127.0.0.1:18764";
 const request = (path: string, init?: RequestInit) =>
@@ -129,6 +129,39 @@ test("Multipart body and Origin survive a proxy hop without changing bytes", asy
   assert.equal(await new Response(sent.body).text(), "binary-test");
   assert.equal(res.status, 202);
 });
+test("The workbench loads the selected song's original audio and BPM without creating a job", async (t) => {
+  const id = "原曲 #2 + A&B_IN";
+  const path = "/api/v1/songs/" + encodeURIComponent(id);
+  const signal = new AbortController().signal;
+  const bytes = new Uint8Array([21, 42, 84]);
+  let type = "";
+  const spy = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: string, options: RequestInit) => {
+      assert.equal(options.signal, signal);
+      assert.equal(options.method ?? "GET", "GET");
+      if (url === path) return Response.json({ id, name: "A/B", bpm: 128 });
+      assert.equal(url, path + "/audio");
+      return new Response(bytes, { headers: { "Content-Type": type } });
+    },
+  );
+  for (const [mime, extension] of [
+    ["audio/ogg", "ogg"],
+    ["audio/x-wav", "wav"],
+    ["audio/flac", "flac"],
+    ["audio/mpeg", "mp3"],
+  ]) {
+    type = mime;
+    const { audio, bpm } = await songFile(id, signal);
+    assert.equal(audio.name, "A_B." + extension);
+    assert.equal(audio.type, mime);
+    assert.deepEqual(new Uint8Array(await audio.arrayBuffer()), bytes);
+    assert.equal(bpm, 128);
+  }
+  assert.equal(spy.mock.callCount(), 8);
+});
+
 test("Inference sends model_id and density, omits absent BPM", async (t) => {
   const spy = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ status: "queued" }),

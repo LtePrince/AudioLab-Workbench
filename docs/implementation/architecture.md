@@ -76,6 +76,8 @@ AudioLab-Workbench/
 
 首页的预览记录与生成表单分别管理。`Workbench` 优先使用历史中选中的任务，再用刚提交的任务，最后查找最近的非失败记录或首条记录。`JobList` 在首页只展示最近四条，版本对照仍使用完整任务列表。
 
+原曲 ID 来自曲库目录名。`songDetailPath` 把 ID 编码为单个路径段，详情页用 `readSongSegment` 解码一次。「在工作台推理」通过 Next.js 的 `query` 传入 `song`，首页用 `readSongId` 校验已解码的原值。`Generator` 调用 `songFile` 读取曲目元数据和音频，按响应的媒体类型保留音频格式，预填有效 BPM。此时不读取原谱音符，也不提交任务。
+
 [lib/library.ts](../../src/lib/library.ts) 提供 `readFilters` 和 `libraryQuery`，在查询参数和筛选对象之间转换。列表在浏览器端关联原曲、任务和模型，再筛选、排序，按每页 24 条截取结果。`matchOriginal` 按音频 SHA-256 关联首个匹配原曲，同一录音对应多谱时还需人工核对。
 
 ## 4. 请求与代理

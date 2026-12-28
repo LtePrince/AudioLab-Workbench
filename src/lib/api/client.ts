@@ -44,13 +44,29 @@ export const songMediaUrl = (
 ) => "/api/v1/" + songPath(id) + "/" + kind;
 export const songResult = (id: string, signal: AbortSignal) =>
   api<Chart>(songPath(id) + "/result", { signal }).then(normalizeChart);
+
+const audioExtensions = new Map([
+  ["audio/ogg", "ogg"],
+  ["application/ogg", "ogg"],
+  ["audio/mpeg", "mp3"],
+  ["audio/mp3", "mp3"],
+  ["audio/wav", "wav"],
+  ["audio/x-wav", "wav"],
+  ["audio/flac", "flac"],
+  ["audio/x-flac", "flac"],
+]);
+
 export async function songFile(id: string, signal: AbortSignal) {
   const track = await song(id, signal);
   const response = await fetch(songMediaUrl(id, "audio"), { signal });
   if (!response.ok) throw Error("载入原曲失败，请检查曲目库中的音频。");
-  const name = track.name.replace(/[/\\]/g, "_") + ".ogg";
+  const blob = await response.blob();
+  const type = blob.type.split(";")[0].trim();
+  const extension = audioExtensions.get(type);
+  if (!extension || !blob.size) throw Error("原曲音频为空或格式不受支持。");
+  const name = track.name.replace(/[/\\]/g, "_") + "." + extension;
   return {
-    audio: new File([await response.blob()], name, { type: "audio/ogg" }),
+    audio: new File([blob], name, { type }),
     bpm: track.bpm,
   };
 }

@@ -6,8 +6,11 @@ import {
   filterEntries,
   matchOriginal,
   readFilters,
+  readSongId,
+  readSongSegment,
   rangeError,
   libraryQuery,
+  songDetailPath,
   type Filters,
   type Entry,
 } from "@/lib/library";
@@ -56,6 +59,38 @@ const job: Job = {
 const originals: Entry[] = [{ song }, { song: second }];
 const filtered = (changes: Partial<Filters>, entries = originals) =>
   filterEntries(entries, { ...defaultFilters, ...changes });
+
+test("Song links keep catalog IDs intact from the library to the workbench", () => {
+  for (const id of [
+    "Aphasia_IN",
+    "996_IN",
+    "原曲 #2 + A&B? 100%_IN",
+    "a%23b_IN",
+  ]) {
+    const url = new URL(songDetailPath(id) + "?page=2", "http://localhost");
+    assert.equal(readSongSegment(url.pathname.split("/").at(-1)!), id);
+    assert.equal(url.search, "?page=2");
+    const params = new URLSearchParams({ song: id });
+    assert.equal(
+      readSongId(new URLSearchParams(params.toString()).get("song")),
+      id,
+    );
+  }
+  for (const segment of ["%", "%2F", "%2e%2e", "a%5Cb"])
+    assert.equal(readSongSegment(segment), undefined);
+  for (const id of [
+    undefined,
+    ["a", "b"],
+    "",
+    " ",
+    ".",
+    "..",
+    "a/b",
+    "a\\b",
+    "\0",
+  ])
+    assert.equal(readSongId(id), undefined);
+});
 
 test("Catalog search accepts normalized names, composers, charters and combinations of terms", () => {
   for (const q of ["Ｅｌｔａｗ", "fl00T jky", "eltaw #交互", "JKy 高速"])
