@@ -16,6 +16,7 @@ import { modelLabel, readyModels, validateFile } from "@/lib/studio";
 import { releaseGroups } from "@/lib/models/routes";
 import { songFile, submit } from "@/lib/api/client";
 import type { Model, Job } from "@/types/studio";
+import { PreviewSettings } from "@/components/playback/PreviewSettings";
 import { Notice } from "@/components/layout/Notice";
 
 export function Generator({
@@ -266,6 +267,7 @@ export function Generator({
           />
         </div>
       </div>
+      <PreviewSettings />
       <Notice
         error={warning || error}
         retry={error && !warning ? reload : undefined}

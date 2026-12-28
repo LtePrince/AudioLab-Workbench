@@ -45,12 +45,14 @@ AudioLab-Workbench/
 │   │   └── training/                批次进度、曲线与对比表
 │   ├── hooks/
 │   │   ├── useFeed.ts               拉取、重试、取消请求与轮询
-│   │   └── usePlayback.ts           音频时钟、播放、静音与定位
+│   │   ├── usePlayback.ts           音频时钟、播放、静音与定位
+│   │   └── usePreviewSettings.tsx   预览偏好共享与本地保存
 │   ├── lib/
 │   │   ├── api/client.ts            请求封装、表单、媒体与下载 URL
 │   │   ├── server/upstream.ts       上游地址、请求检查与流式转发
 │   │   ├── studio.ts                可用模型、文件和谱面校验、同音频匹配
 │   │   ├── library.ts               检索、过滤、排序与查询参数
+│   │   ├── preview.ts               下落速度与延时的默认值、范围和校验
 │   │   ├── models/                  路线、架构、批次与权重分组
 │   │   ├── evaluation.ts            阶段识别和指标显示
 │   │   └── visualization/           谱面坐标、音符绘制、曲线刻度和估时
@@ -129,6 +131,8 @@ AudioLab-Workbench/
 
 - [Player](../../src/components/playback/Player.tsx) 持有音频元素和视图状态。`useChart` 按资源 ID 读取预览，仅在返回 ID 与当前曲目一致时展示。
 - [usePlayback](../../src/hooks/usePlayback.ts) 以音频元素的 `currentTime` 为时钟。播放时用 `requestAnimationFrame` 同步画面，暂停、结束和定位后按媒体事件校正。用户拖动的位置限制在录音时长之内。
+- [PreviewSettingsProvider](../../src/hooks/usePreviewSettings.tsx) 在根布局里共享预览参数。[PreviewSettings](../../src/components/playback/PreviewSettings.tsx) 在生成表单和播放区域复用同一组控件。浏览器挂载后才从 `localStorage` 读取 `audiolab.preview.v1`。[preview.ts](../../src/lib/preview.ts) 逐项校验，损坏或越界的值回退到默认值。存储不可用时仍能在页面内调节。
+- `viewport` 将音频时钟和谱面时钟分开。下落窗口为 `2.7 / fallSpeed` 秒。谱面时刻为 `chartAt = audioTime - delayMs / 1000`，谱面可见区间起点同样减去延时。开头允许负谱面时刻。判定、按键反馈、拍线及长按裁剪用谱面时钟，刻度和拖动定位用音频时钟，因此无需重复补偿延时。
 - [ScoreCanvas](../../src/components/playback/ScoreCanvas.tsx) 监听容器大小变化。在按下指针时记录可见区间，拖动期间沿用该区间换算坐标。[score.ts](../../src/lib/visualization/score.ts) 负责视口、时间换算和绘制，[sakura.ts](../../src/lib/visualization/sakura.ts) 负责键型图形和缓存。
 - `ScoreComparison` 仅在用户展开对照时加载原谱。两块画布共用一个 `Timeline` 和一个音频元素，拖动任一画布都会更新同一个播放位置。
 - `playbackKey` 和 `sameAudioVersions` 只允许已完成且摘要有效、相同的任务复用音频。切换版本时保留播放器，按新任务读取谱面并切换下载链接。缺失摘要时按任务 ID 隔离。
@@ -164,6 +168,7 @@ npm start
 | --- | --- |
 | [transport.test.ts](../../tests/transport.test.ts) | 固定上游、离线 502、同源限制、分段播放、表单上传和 ZIP 下载 |
 | [studio.test.ts](../../tests/studio.test.ts)、[library.test.ts](../../tests/library.test.ts)、[comparison.test.ts](../../tests/comparison.test.ts) | 文件校验、曲库筛选、谱面时钟、同音频识别与对照 |
+| [preview.test.ts](../../tests/preview.test.ts) | 速度倍率、正负延时、长按定位、横向窗口与本地设置校验 |
 | [模型测试](../../tests/model-catalog.test.ts)、[训练曲线测试](../../tests/training.test.ts) | 模型分组、轮次定位、缺失指标与时间估计 |
 
 单元测试使用模拟响应，可在后端关闭时运行。离线检查时四个主页面应可访问，顶栏显示「服务离线」，`GET /api/v1/health` 返回 502。真实生成和发布需要后端在线并具备相应权重。

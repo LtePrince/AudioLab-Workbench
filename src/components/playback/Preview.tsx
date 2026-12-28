@@ -6,6 +6,7 @@ import {
   Maximize2,
   Minimize2,
   Package,
+  Settings2,
   LoaderCircle,
   Waves,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/studio";
 import { mediaUrl, songMediaUrl } from "@/lib/api/client";
 import { matchOriginal } from "@/lib/library";
+import { PreviewControls } from "./PreviewSettings";
 import { VersionPicker } from "./VersionPicker";
 import { Player, originalLabel } from "./Player";
 import { Loading, Notice } from "@/components/layout/Notice";
@@ -40,6 +42,8 @@ export function Preview({
 }) {
   const model = models?.find((m) => m.id === job?.model_id);
   const panel = useRef<HTMLElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const playable = job ? job.status === "completed" : !!song;
   const [canExpand, allowExpand] = useState(false);
   const [expanded, showExpanded] = useState(false);
   useEffect(() => {
@@ -67,7 +71,7 @@ export function Preview({
           <Headphones />
           谱面预览
         </h2>
-        {(job?.status === "completed" || (!job && song)) && (
+        {playable && (
           <div className="exports">
             {job && (
               <>
@@ -102,6 +106,17 @@ export function Preview({
                 )}
               </>
             )}
+            <button
+              type="button"
+              className="outline preview-options"
+              aria-expanded={settingsOpen}
+              aria-label="预览设置"
+              title="预览设置"
+              onClick={() => setSettingsOpen((open) => !open)}
+            >
+              <Settings2 size={16} />
+              <span>预览设置</span>
+            </button>
             {canExpand && (
               <button
                 className="outline expand-preview"
@@ -115,6 +130,7 @@ export function Preview({
           </div>
         )}
       </div>
+      {playable && settingsOpen && <PreviewControls />}
       {loading ? (
         <Loading />
       ) : !job && song ? (

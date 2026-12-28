@@ -5,6 +5,8 @@ import "./workspace.css";
 import "./management.css";
 import "./responsive.css";
 import "@/components/playback/comparison.css";
+import "@/components/playback/settings.css";
+import { PreviewSettingsProvider } from "@/hooks/usePreviewSettings";
 import { Header } from "@/components/layout/Header";
 
 export const metadata: Metadata = {
@@ -17,7 +19,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="zh-CN">
       <body>
         <Header />
-        <main className="wrap">{children}</main>
+        <main className="wrap">
+          <PreviewSettingsProvider>{children}</PreviewSettingsProvider>
+        </main>
         <footer className="wrap foot">
           <span>AudioLab Studio</span>
           <a

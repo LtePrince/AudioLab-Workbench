@@ -1,12 +1,16 @@
 import type { Chart, Note } from "@/types/studio";
+import { DEFAULT_PREVIEW, type PreviewSettings } from "@/lib/preview";
 import { time } from "@/lib/studio";
 import { drawNote, notesByType } from "./sakura";
 
 export type View = "roll" | "fall";
 const KEYS = ["D", "F", "J", "K"];
 const FLASH = 0.12;
+const FALL_SECONDS = 2.7; // Time to reach the judgement line at 1×.
 export interface Viewport {
   start: number;
+  chartStart: number;
+  chartAt: number;
   span: number;
   offset: number;
   size: number;
@@ -20,13 +24,23 @@ export function viewport(
   width: number,
   height: number,
   view: View,
+  { fallSpeed, delayMs } = DEFAULT_PREVIEW,
 ): Viewport {
   const vertical = view === "fall";
-  const span = Math.min(duration, vertical ? 2.7 : seconds || duration);
-  const start = Math.min(duration - span, Math.max(0, at - span * 0.19));
+  const span = vertical
+    ? FALL_SECONDS / fallSpeed
+    : Math.min(duration, seconds || duration);
+  const start = vertical
+    ? at
+    : Math.min(duration - span, Math.max(0, at - span * 0.19));
+  // A positive delay puts the chart behind the audio. Keep negative intro
+  // times so the first note can approach the line before the chart begins.
+  const delay = delayMs / 1000;
   const offset = vertical ? height - (height < 300 ? 28 : 44) : 38;
   return {
-    start: vertical ? at : start,
+    start,
+    chartStart: start - delay,
+    chartAt: at - delay,
     span,
     offset,
     size: Math.max(1, vertical ? offset : width - offset),
@@ -94,6 +108,7 @@ export function paint(
   at: number,
   seconds: number,
   view: View,
+  settings: PreviewSettings,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -110,17 +125,18 @@ export function paint(
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const { vertical, start, span, size, offset } = viewport(
+  const { vertical, start, chartStart, chartAt, span, size, offset } = viewport(
     chart.duration,
     at,
     seconds,
     w,
     h,
     view,
+    settings,
   );
   const rate = size / span;
-  const pos = (time: number) =>
-    offset + (time - start) * rate * (vertical ? -1 : 1);
+  const pos = (time: number, origin = start) =>
+    offset + (time - origin) * rate * (vertical ? -1 : 1);
   const inset = vertical ? (w - fieldWidth(w)) / 2 : 28;
   const gap = vertical ? (w - inset * 2) / 4 : (h - inset) / 4;
   const key = (i: number) => inset + (i + 0.5) * gap;
@@ -167,22 +183,30 @@ export function paint(
       }
     }
   }
+  // Keep the ruler, transport and pointer in audio time. Shift only the chart.
   const beat = 60 / chart.bpm;
   if (rate * beat > 10) {
     for (
-      let t = Math.ceil(start / beat) * beat;
-      t < Math.min(start + span, chart.duration);
+      let t = Math.max(0, Math.ceil(chartStart / beat)) * beat;
+      t < Math.min(chartStart + span, chart.duration);
       t += beat
     ) {
-      if (vertical) rect(inset, pos(t), 4 * gap, 1, "#ffffff0e");
-      else rect(pos(t), inset, 1, h - inset, "#ffffff0f");
+      if (vertical) rect(inset, pos(t, chartStart), 4 * gap, 1, "#ffffff0e");
+      else rect(pos(t, chartStart), inset, 1, h - inset, "#ffffff0f");
     }
   }
 
   const active: (Note | undefined)[] = [];
-  const visible = activeNotes(chart.notes, start, start + span);
+  const visible = activeNotes(chart.notes, chartStart, chartStart + span);
   const compact = !vertical && rate < 32;
-  const thickness = Math.max(1.6, Math.min(vertical ? 12 : 8, rate * 0.062));
+  // Faster scrolling increases separation without stretching the note heads.
+  const thickness = Math.max(
+    1.6,
+    Math.min(
+      vertical ? 12 : 8,
+      (vertical ? size / FALL_SECONDS : rate) * 0.062,
+    ),
+  );
   const breadth = vertical
     ? gap * 0.84
     : Math.min(gap * 0.68, compact ? 29 : 62);
@@ -194,21 +218,21 @@ export function paint(
   for (let i = 0; i < visible.length; i++) {
     const note = visible[i];
     const striking =
-      note.time <= at && at < Math.max(note.end, note.time + FLASH);
+      note.time <= chartAt && chartAt < Math.max(note.end, note.time + FLASH);
     if (striking) active[note.lane] = note;
-    if (vertical && note.end < at) continue;
+    if (vertical && note.end < chartAt) continue;
     const center = key(note.lane);
     const chord =
       visible[i - 1]?.time === note.time || visible[i + 1]?.time === note.time;
     // Clip the occupied portion of a Hold at the judgement line, including after seeks.
-    const head = vertical ? Math.max(at, note.time) : note.time;
-    const p = pos(head);
+    const head = vertical ? Math.max(chartAt, note.time) : note.time;
+    const p = pos(head, chartStart);
     const length = note.type === "hold" ? (note.end - head) * rate : 0;
     ctx.save();
     if (vertical) {
       ctx.translate(center, p);
     } else {
-      if (note.time < at && !striking) ctx.globalAlpha = 0.46;
+      if (note.time < chartAt && !striking) ctx.globalAlpha = 0.46;
       ctx.translate(p, center);
       ctx.rotate(Math.PI / 2);
     }
@@ -220,7 +244,7 @@ export function paint(
   if (vertical) {
     rect(inset, offset, 4 * gap, h - offset, "#151a34ce");
     active.forEach((note, i) => {
-      if (note) feedback(ctx, key(i), offset, gap, note, at);
+      if (note) feedback(ctx, key(i), offset, gap, note, chartAt);
     });
     rect(inset, offset - 3, 4 * gap, 6, "#ffe6ff30");
     rect(inset, offset - 1, 4 * gap, 2, "#fff9fd");

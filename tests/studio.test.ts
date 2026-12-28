@@ -93,7 +93,7 @@ test("A hold crossing the seek point stays visible across frames", () => {
 test("The enlarged falling field keeps the judgement line and pointer in sync", () => {
   const view = viewport(195, 73, 12, 1156, 666, "fall");
   assert.equal(seek(view, 100, view.offset, 195), 73);
-  assert.equal(seek(view, 1056, 0, 195), 75.7);
+  assert.equal(seek(view, 1056, 0, 195), 74.8);
   assert.ok(fieldWidth(1156) > 700);
   assert.ok(fieldWidth(334) <= 334);
   assert.ok(fieldWidth(334) >= 310);
@@ -134,5 +134,5 @@ test("Timeline bounds, intro, outro, full song and vertical direction", () => {
   );
   const c = viewport(195, 172, 12, 638, 240, "fall");
   assert.equal(seek(c, 300, 212, 195), 172);
-  assert.equal(seek(c, 300, 0, 195), 174.7);
+  assert.equal(seek(c, 300, 0, 195), 173.8);
 });

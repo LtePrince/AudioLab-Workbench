@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { usePreviewSettings } from "@/hooks/usePreviewSettings";
 import type { Chart } from "@/types/studio";
 import {
   paint,
@@ -24,6 +25,7 @@ export function ScoreCanvas({
   label?: string;
   timeline: Timeline;
 }) {
+  const { settings } = usePreviewSettings();
   const pad = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Viewport | null>(null);
   const duration = chart.duration;
@@ -32,15 +34,15 @@ export function ScoreCanvas({
     const el = pad.current;
     if (!el) return;
     const resize = new ResizeObserver(() =>
-      paint(el, chart, point.current, seconds, view),
+      paint(el, chart, point.current, seconds, view, settings),
     );
     resize.observe(el);
     return () => resize.disconnect();
-  }, [chart, seconds, view]);
+  }, [chart, seconds, view, settings]);
   useEffect(() => {
     point.current = cursor;
-    if (pad.current) paint(pad.current, chart, cursor, seconds, view);
-  }, [chart, cursor, seconds, view]);
+    if (pad.current) paint(pad.current, chart, cursor, seconds, view, settings);
+  }, [chart, cursor, seconds, view, settings]);
 
   const scrub = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drag.current) return;
@@ -72,6 +74,7 @@ export function ScoreCanvas({
             el.clientWidth,
             el.clientHeight,
             view,
+            settings,
           );
           el.setPointerCapture(event.pointerId);
           scrub(event);
