@@ -61,7 +61,7 @@ export function TrainingBatch({
         <strong>{model.run}</strong>
         <span title={info.fingerprint}>数据集 {info.dataset}</span>
       </div>
-      <p>{batchDescription(model)}</p>
+      <p>{batchDescription(model, run)}</p>
       {(model.planner_id || info.parent || run?.updates != null) && (
         <div className={css.deps}>
           {info.parent && (

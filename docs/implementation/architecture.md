@@ -145,6 +145,8 @@ AudioLab-Workbench/
 
 [RouteList](../../src/components/models/RouteList.tsx) 展开当前路线的架构列表。[catalog.ts](../../src/lib/models/catalog.ts) 按路线、阶段、架构名和 `architecture_key` 归集训练，按首次保存时间从新到旧排列架构。该标识覆盖模型和音频配置。同一架构换词表时，权重的 `version` 可能不同。版本号随选中的批次展示，权重按批次和版本隔离、按保存轮次排序。模型直链用权重 ID 定位并展开所属路线。右侧配置取自 `GET /models` 返回的 `config.model`。
 
+同步事件自回归批次从 `GET /training` 的 `projection` 读取训练语料的四轨投影规则，说明每轨同一时刻的动作上限、长按松键是否计入上限，以及同轨长按重叠和动作超限时的取舍。缺少匹配配置时不填入默认值。
+
 [TrainingList](../../src/components/models/TrainingList.tsx) 仅展示所选架构的批次。全局搜索和发布状态先筛选权重，面板内的训练类型和数据集筛选只影响批次列表。全局未筛选时，还会列出该架构已登记但尚无权重的训练，允许打开曲线。[trainingBatches.ts](../../src/lib/models/trainingBatches.ts) 按 `GET /training` 的 `plan.parent` 区分从零训练、整模初始化和编码器迁移，编排阶段单列。仅知道来源权重 ID 时标为「权重初始化」。数据集按完整指纹筛选，优先展示 `dataset_name`，缺失时显示前 12 位指纹。发布记录按可见权重过滤，工作台推理选择器仍读取全部已发布且可用的权重。
 
 [LiveTraining](../../src/components/training/LiveTraining.tsx) 和 [RunProgress](../../src/components/training/RunProgress.tsx) 使用 `GET /api/v1/training`。后端读取独立训练进程每轮写入的状态，`epoch` 表示已完成轮数，`updates` 表示累计更新步数。训练中的当前轮次按已完成轮数加一显示，达到目标后等待最终状态。最新权重来自最近含 `model_id` 的历史行。[visualization/training.ts](../../src/lib/visualization/training.ts) 取最近 10 轮的训练加验证平均耗时估算剩余时间，缺少分轮耗时时使用 `epoch_seconds`。

@@ -90,6 +90,13 @@ export type Run = {
   stage?: "P1" | ArrangementStage | TrainingStage;
   architecture_key?: string;
   dataset_name?: string | null;
+  projection?: {
+    version: string;
+    max_actions_per_lane: number;
+    count_releases: boolean;
+    hold_priority: string;
+    tie_break: string;
+  } | null;
   plan?: {
     device?: string;
     dataset?: string;

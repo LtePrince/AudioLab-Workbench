@@ -67,6 +67,31 @@ const unknown = model(7, {
   status: "published",
 });
 
+test("AR batches describe lane limits and conflict rules from the training corpus", () => {
+  const projection = {
+    version: "static-4k/1",
+    max_actions_per_lane: 2,
+    count_releases: true,
+    hold_priority: "earliest",
+    tie_break: "source_order",
+  };
+  const description = batchDescription(ar, { ...run, projection })!;
+  assert.match(description, /每轨同一时刻最多 2 个动作，长按松键计入上限/);
+  assert.match(description, /保留先开始的.*优先保留长按.*原谱顺序/);
+  assert.match(
+    batchDescription(ar, {
+      ...run,
+      projection: {
+        ...projection,
+        max_actions_per_lane: 1,
+        count_releases: false,
+      },
+    })!,
+    /最多 1 个动作，长按松键不计入上限/,
+  );
+  assert.doesNotMatch(batchDescription(ar, run)!, /\d|原谱顺序|验证集/);
+});
+
 test("All three routes are present and expandable even before any checkpoints", () => {
   const entries = catalog([], [], "", "");
   assert.deepEqual(

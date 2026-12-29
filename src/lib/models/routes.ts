@@ -1,4 +1,4 @@
-import type { Model } from "@/types/studio";
+import type { Model, Run } from "@/types/studio";
 
 export type Route = {
   id: string;
@@ -81,7 +81,7 @@ export function batchTitle(m: Model) {
   }
 }
 
-export function batchDescription(m: Model) {
+export function batchDescription(m: Model, run?: Run) {
   switch (m.stage) {
     case "planner":
       return "训练音频编码器和起音规划器。此阶段只输出起音时刻，可用于后续编排训练。";
@@ -89,8 +89,29 @@ export function batchDescription(m: Model) {
       return "冻结音频编码器和规划器，训练编排器。推理时由规划器提供起音时刻。";
     case "joint":
       return "规划与编排共享编码器，联合优化两项任务。推理时由规划器提供起音时刻。";
-    case "ar":
-      return "每个事件包含同一时刻的所有动作，包括长按的开始和释放。验证集自由生成时只输入音频。";
+    case "ar": {
+      const rules = run?.projection;
+      if (
+        rules?.version !== "static-4k/1" ||
+        !Number.isInteger(rules.max_actions_per_lane) ||
+        rules.max_actions_per_lane < 1 ||
+        typeof rules.count_releases !== "boolean"
+      )
+        return "未找到该批次的四轨投影配置。";
+      const releases = rules.count_releases
+        ? "长按松键计入上限"
+        : "长按松键不计入上限";
+      const limit = `每轨同一时刻最多 ${rules.max_actions_per_lane} 个动作，${releases}。`;
+      const priority =
+        rules.hold_priority === "earliest"
+          ? "同轨长按重叠时保留先开始的。"
+          : "";
+      const order =
+        rules.tie_break === "source_order"
+          ? "超限时优先保留长按，其余按原谱顺序取舍。"
+          : "";
+      return limit + priority + order;
+    }
     case "diffusion":
       return "根据音频条件逐步去噪，生成谱面事件。";
   }
