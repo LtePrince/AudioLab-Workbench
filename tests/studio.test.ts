@@ -1,5 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Generator } from "@/components/studio/Generator";
+import { PreviewSettingsProvider } from "@/hooks/usePreviewSettings";
 import {
   readyModels,
   modelLabel,
@@ -29,6 +33,46 @@ const release: Model = {
   is_default: false,
   available: true,
 };
+test("Target difficulty is always visible, only enabled for the selected AdaLN model", () => {
+  const conditioned: Model = {
+    ...release,
+    id: "conditional",
+    config: {
+      model: { difficulty_embedding: "mlp", difficulty_fusion: "adaln" },
+    },
+  };
+  const plain: Model = {
+    ...release,
+    id: "unconditional",
+    config: {
+      model: { difficulty_embedding: "none", difficulty_fusion: "none" },
+    },
+  };
+  const render = (model: Model) =>
+    renderToStaticMarkup(
+      createElement(PreviewSettingsProvider, {
+        children: createElement(Generator, {
+          initialModel: model.id,
+          models: [conditioned, release, plain],
+          onCreated: () => {},
+          running: false,
+          error: "",
+          reload: () => {},
+        }),
+      }),
+    );
+  for (const baseline of [release, plain]) {
+    const html = render(baseline);
+    assert.match(html, /目标定数/);
+    assert.match(html, /id="difficulty"[^>]*disabled/);
+    assert.doesNotMatch(html, /id="density"|固定密度/);
+  }
+  const html = render(conditioned);
+  assert.match(html, /目标定数/);
+  assert.match(html, /id="difficulty"[^>]*min="0"[^>]*step="any"[^>]*required/);
+  assert.doesNotMatch(html, /id="difficulty"[^>]*disabled|id="density"/);
+  assert.match(html, /id="bpm"/);
+});
 test("Only published and available checkpoints are selectable, default first", () => {
   const list: Model[] = [
     { ...release, status: "draft" },

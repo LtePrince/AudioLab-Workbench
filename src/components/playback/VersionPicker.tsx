@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ArrowLeftRight, Layers3 } from "lucide-react";
-import { date, modelLabel } from "@/lib/studio";
+import { date, jobLabel } from "@/lib/studio";
 import type { Job, Model } from "@/types/studio";
 
 export function VersionPicker({
@@ -23,8 +23,8 @@ export function VersionPicker({
   function label(item: Job) {
     const model = models?.find((m) => m.id === item.model_id);
     return [
-      model ? modelLabel(model) : item.model_id,
-      item.density.toFixed(2) + "×",
+      jobLabel(item, model),
+      ...(item.difficulty == null ? [item.density.toFixed(2) + "×"] : []),
       item.bpm + " BPM",
       date(item.created_at),
     ].join(" · ");

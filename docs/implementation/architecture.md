@@ -76,7 +76,7 @@ AudioLab-Workbench/
 
 首页的预览记录与生成表单分别管理。`Workbench` 优先使用历史中选中的任务，再用刚提交的任务，最后查找最近的非失败记录或首条记录。`JobList` 在首页只展示最近四条，版本对照仍使用完整任务列表。
 
-原曲 ID 来自曲库目录名。`songDetailPath` 把 ID 编码为单个路径段，详情页用 `readSongSegment` 解码一次。「在工作台推理」通过 Next.js 的 `query` 传入 `song`，首页用 `readSongId` 校验已解码的原值。`Generator` 调用 `songFile` 读取曲目元数据和音频，按响应的媒体类型保留音频格式，预填有效 BPM。此时不读取原谱音符，也不提交任务。
+原曲 ID 来自曲库目录名。`songDetailPath` 把 ID 编码为单个路径段，详情页用 `readSongSegment` 解码一次。「在工作台推理」通过 Next.js 的 `query` 传入 `song`，首页用 `readSongId` 校验已解码的原值。`Generator` 调用 `songFile` 读取曲目元数据和音频，按响应的媒体类型保留音频格式，预填有效 BPM 和原谱定数。此时不读取原谱音符，也不提交任务。
 
 [lib/library.ts](../../src/lib/library.ts) 提供 `readFilters` 和 `libraryQuery`，在查询参数和筛选对象之间转换。列表在浏览器端关联原曲、任务和模型，再筛选、排序，按每页 24 条截取结果。`matchOriginal` 按音频 SHA-256 关联首个匹配原曲，同一录音对应多谱时还需人工核对。
 
@@ -99,7 +99,7 @@ AudioLab-Workbench/
 | --- | --- |
 | `GET /health` | 顶栏连接状态和剩余磁盘空间 |
 | `GET /songs`、`GET /songs/{id}` | 原曲列表与详情。子资源 `audio`、`cover`、`illustration`、`result` 分别提供录音、缩略图、曲绘和原谱预览 |
-| `POST /jobs` | 上传 `file`、`model_id`、`density` 和可选 `bpm`。收到 202 后按任务 ID 跟踪 |
+| `POST /jobs` | 上传 `file`、`model_id`、固定的 `density` 和可选 `bpm`。只有 AdaLN 定数模型提交 `difficulty`。收到 202 后按任务 ID 跟踪 |
 | `GET /jobs`、`GET /jobs/{id}` | 任务列表与状态。子资源 `audio`、`result`、`chart`、`package` 分别用于播放、绘图、PGR 下载和曲包下载 |
 | `DELETE /jobs/{id}` | 用户确认后删除已结束的任务，成功时返回 204 |
 | `GET /models`、`GET /models/releases` | 快照列表、架构配置与发布记录 |
@@ -124,6 +124,8 @@ AudioLab-Workbench/
 ### 5.1 上传和任务选择
 
 `Generator` 通过 [readyModels](../../src/lib/studio.ts) 筛选已发布且权重可用的模型，默认版本排在前面。模型提供 `fixed_density` 时沿用指定值。拖入本地文件先验证数量、后缀、非空和 128 MiB 上限，再通过 `submit` 提交。后端负责音频解码和时长等校验。
+
+工作台和 [submit](../../src/lib/api/client.ts) 共同通过 `supportsDifficulty` 检查所选权重的 `config.model.difficulty_fusion`。值为 `adaln` 时启用目标定数并要求有限、非负的数值。旧权重缺少该配置或配置为 `none` 时禁用输入框，提交时忽略已填值。推理记录和同曲对比使用任务保存的 `Job.difficulty`，原谱信息使用 `Song.difficulty`。模型版本页从权重配置或训练配方读取定数调制方式。
 
 `onCreated` 把新任务交给 `Workbench`，触发任务列表刷新并定位到预览区域。[Preview](../../src/components/playback/Preview.tsx) 根据任务状态选择等待、进度、失败或播放器视图。预览使用 `result` 返回的完整音符，下载使用 `chart` 或 `package`。浏览器不参与投影、模型事件编码或曲包生成。
 

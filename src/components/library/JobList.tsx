@@ -6,7 +6,7 @@ import {
   Disc3,
   ArrowRight,
 } from "lucide-react";
-import { date, modelLabel, title, time, percent, busy } from "@/lib/studio";
+import { date, jobLabel, title, time, percent, busy } from "@/lib/studio";
 import { mediaUrl } from "@/lib/api/client";
 import { Notice, Loading } from "@/components/layout/Notice";
 import type { Job, Model } from "@/types/studio";
@@ -69,7 +69,7 @@ export function JobList({
               <span className="track-meta">
                 <strong className="ellipsis">{title(job.filename)}</strong>
                 <small className="ellipsis" title={job.model_id}>
-                  {model ? modelLabel(model) : job.model_id}
+                  {jobLabel(job, model)}
                 </small>
               </span>
               <span className="job-params">

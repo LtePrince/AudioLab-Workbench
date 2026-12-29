@@ -33,6 +33,9 @@ export interface Model {
       decoder_layers?: number;
       dim?: number;
       heads?: number;
+      difficulty_embedding?: "none" | "mlp";
+      difficulty_fusion?: "none" | "adaln";
+      difficulty_dim?: number;
     };
   };
   planner_id?: string | null;
@@ -58,6 +61,7 @@ export interface Song {
   charter: string;
   level: string;
   difficulty: number;
+  has_difficulty?: boolean;
   bpm: number;
   offset: number;
   duration: number;
@@ -72,6 +76,7 @@ export interface Job {
   audio_sha256?: string | null;
   model_id: string;
   density: number;
+  difficulty?: number | null;
   bpm: number;
   created_at: string;
   status: "queued" | "running" | "completed" | "failed";

@@ -308,6 +308,11 @@ export function Registry({
                         注意力头数 <b>{config.heads}</b>
                       </span>
                     )}
+                    {config.difficulty_fusion === "adaln" && (
+                      <span>
+                        定数调制 <b>AdaLN</b>
+                      </span>
+                    )}
                   </div>
                 )}
               </section>

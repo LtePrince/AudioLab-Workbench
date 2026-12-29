@@ -5,6 +5,9 @@ export function readyModels(models: Model[]) {
     .filter((m) => m.status === "published" && m.available)
     .sort((a, b) => Number(b.is_default) - Number(a.is_default));
 }
+export function supportsDifficulty(model?: Pick<Model, "config">) {
+  return model?.config?.model?.difficulty_fusion === "adaln";
+}
 export function modelLabel(model: Model) {
   return [
     model.architecture,
@@ -14,6 +17,12 @@ export function modelLabel(model: Model) {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+export function jobLabel(job: Job, model?: Model) {
+  const label = model ? modelLabel(model) : job.model_id;
+  return job.difficulty == null
+    ? label
+    : `目标定数 ${job.difficulty} · ${label}`;
 }
 export function title(name: string) {
   return name.replace(/\.(mp3|flac|ogg|wav)$/i, "");

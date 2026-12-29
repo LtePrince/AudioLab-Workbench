@@ -55,6 +55,19 @@ test("Matching inference keeps the job audio and starts with the reference hidde
   assert.match(html, /显示原谱对照/);
   assert.doesNotMatch(html, /同曲对比|chart-pair|\/songs\/original\/audio/);
 });
+test("Comparisons distinguish target difficulty from original chart metadata", () => {
+  const conditioned = { ...job, id: "conditioned", difficulty: 15.1 };
+  const html = render({
+    job: conditioned,
+    song,
+    jobs: [job, conditioned],
+    onSelect: () => {},
+  });
+  assert.match(html, /目标定数 15\.1/);
+  assert.doesNotMatch(html, /目标定数 14\.8/);
+  assert.match(html, /1\.00×/);
+  assert.match(render({ job: { ...job, difficulty: 0 } }), /目标定数 0/);
+});
 test("Comparison cannot pair different audio by title or play the reference for a pending job", () => {
   const renamed = { ...job, filename: song.name + ".ogg" };
   for (const digest of [null, "b".repeat(64)]) {

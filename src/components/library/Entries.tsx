@@ -147,6 +147,7 @@ export function Recording({
       </div>
       <div className={css.recordModel} title={label}>
         <strong className="ellipsis">
+          {job.difficulty != null && `目标定数 ${job.difficulty} · `}
           {model?.architecture || job.model_id}
         </strong>
         <small className="ellipsis">

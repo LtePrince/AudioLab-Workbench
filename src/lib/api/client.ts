@@ -7,7 +7,7 @@ import type {
   Run,
   Song,
 } from "@/types/studio";
-import { normalizeChart } from "@/lib/studio";
+import { normalizeChart, supportsDifficulty } from "@/lib/studio";
 import type { Publication } from "@/types/models";
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -68,6 +68,7 @@ export async function songFile(id: string, signal: AbortSignal) {
   return {
     audio: new File([blob], name, { type }),
     bpm: track.bpm,
+    difficulty: track.has_difficulty === false ? undefined : track.difficulty,
   };
 }
 export const runs = (signal: AbortSignal) => api<Run[]>("training", { signal });
@@ -82,17 +83,23 @@ export const release = (id: string, action: ReleaseAction) =>
   api<Model>("models/" + encodeURIComponent(id) + "/" + action, {
     method: "POST",
   });
-export const submit = (
+export const submit = async (
   file: File,
-  model: string,
-  density: number,
+  model: Pick<Model, "id" | "config" | "fixed_density">,
   bpm: string,
+  difficulty: string,
 ) => {
   const data = new FormData();
   data.set("file", file);
-  data.set("model_id", model);
-  data.set("density", String(density));
+  data.set("model_id", model.id);
+  data.set("density", String(model.fixed_density ?? 1));
   if (bpm.trim()) data.set("bpm", bpm);
+  if (supportsDifficulty(model)) {
+    const value = Number(difficulty);
+    if (!difficulty.trim() || !Number.isFinite(Math.fround(value)) || value < 0)
+      throw Error("请输入有效的非负目标定数。");
+    data.set("difficulty", String(value));
+  }
   return api<Job>("jobs", { method: "POST", body: data });
 };
 export const removeJob = (id: string) =>

@@ -12,7 +12,12 @@ import {
   X,
 } from "lucide-react";
 import { message } from "@/hooks/useFeed";
-import { modelLabel, readyModels, validateFile } from "@/lib/studio";
+import {
+  modelLabel,
+  readyModels,
+  supportsDifficulty,
+  validateFile,
+} from "@/lib/studio";
 import { releaseGroups } from "@/lib/models/routes";
 import { songFile, submit } from "@/lib/api/client";
 import type { Model, Job } from "@/types/studio";
@@ -38,7 +43,7 @@ export function Generator({
 }) {
   const [modelId, choose] = useState(initialModel ?? "");
   const [file, setFile] = useState<File | null>(null);
-  const [requestedDensity, setDensity] = useState(1);
+  const [difficulty, setDifficulty] = useState("");
   const [bpm, setBpm] = useState("");
   const [dragging, drag] = useState(false);
   const [warning, warn] = useState("");
@@ -47,17 +52,23 @@ export function Generator({
   const selected = modelId || available[0]?.id || "";
   const active = available.find((m) => m.id === selected);
   const valid = !!active;
-  const density = active?.fixed_density ?? requestedDensity;
+  const conditioned = supportsDifficulty(active);
   const field = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(!!initialSong);
   useEffect(() => {
     if (!initialSong) return;
     const controller = new AbortController();
     songFile(initialSong, controller.signal)
-      .then(({ audio, bpm }) => {
+      .then(({ audio, bpm, difficulty }) => {
         if (controller.signal.aborted) return;
         setFile(audio);
         if (bpm >= 30 && bpm <= 300) setBpm(String(bpm));
+        if (
+          difficulty != null &&
+          Number.isFinite(difficulty) &&
+          difficulty >= 0
+        )
+          setDifficulty(String(difficulty));
       })
       .catch((e) => {
         if (!controller.signal.aborted) warn(message(e));
@@ -73,6 +84,7 @@ export function Generator({
     const problem =
       files.length !== 1 ? "每次只能推理一首曲目。" : validateFile(files[0]);
     warn(problem);
+    if (file) setDifficulty("");
     setFile(problem ? null : files[0]);
   }
   return (
@@ -80,11 +92,11 @@ export function Generator({
       className="card generator"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!file || !valid || posting || running) return;
+        if (!file || !active || posting || running) return;
         post(true);
         warn("");
         try {
-          onCreated(await submit(file, selected, density, bpm));
+          onCreated(await submit(file, active, bpm, difficulty));
         } catch (e) {
           warn(message(e));
         } finally {
@@ -169,7 +181,10 @@ export function Generator({
             aria-label="移除音频"
             className="remove icon-btn"
             type="button"
-            onClick={() => setFile(null)}
+            onClick={() => {
+              setFile(null);
+              setDifficulty("");
+            }}
           >
             <X size={16} />
           </button>
@@ -228,23 +243,24 @@ export function Generator({
       </div>
       <div className="tuning">
         <div>
-          <div className="field-line">
-            <label htmlFor="density">
-              {active?.fixed_density != null ? "固定密度" : "谱面密度"}
-            </label>
-            <output htmlFor="density">{density.toFixed(2)}×</output>
-          </div>
+          <label htmlFor="difficulty">目标定数</label>
           <input
-            className="slider"
-            id="density"
-            type="range"
-            min="0.5"
-            max="1.5"
-            step="0.05"
-            value={density}
-            disabled={posting || active?.fixed_density != null}
-            onChange={(e) => setDensity(Number(e.target.value))}
-            style={{ backgroundSize: (density - 0.5) * 100 + "% 100%" }}
+            id="difficulty"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            required={conditioned}
+            value={conditioned ? difficulty : ""}
+            placeholder={
+              conditioned
+                ? "例如 14.7"
+                : active
+                  ? "当前模型不支持"
+                  : "请选择模型"
+            }
+            disabled={!conditioned || posting || reading}
+            onChange={(e) => setDifficulty(e.target.value)}
           />
         </div>
         <div>

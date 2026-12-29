@@ -238,7 +238,12 @@ function Information({
             <dt>{job ? "推理音符" : "原谱音符"}</dt>
             <dd>{job ? (job.note_count ?? "—") : song?.note_count}</dd>
           </div>
-          {job ? (
+          {job?.difficulty != null ? (
+            <div>
+              <dt>目标定数</dt>
+              <dd>{job.difficulty}</dd>
+            </div>
+          ) : job ? (
             <div>
               <dt>谱面密度</dt>
               <dd>{job.density.toFixed(2)}×</dd>

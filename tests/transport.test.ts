@@ -129,7 +129,7 @@ test("Multipart body and Origin survive a proxy hop without changing bytes", asy
   assert.equal(await new Response(sent.body).text(), "binary-test");
   assert.equal(res.status, 202);
 });
-test("The workbench loads the selected song's original audio and BPM without creating a job", async (t) => {
+test("The workbench loads the selected song's audio, BPM and difficulty without creating a job", async (t) => {
   const id = "原曲 #2 + A&B_IN";
   const path = "/api/v1/songs/" + encodeURIComponent(id);
   const signal = new AbortController().signal;
@@ -141,7 +141,8 @@ test("The workbench loads the selected song's original audio and BPM without cre
     async (url: string, options: RequestInit) => {
       assert.equal(options.signal, signal);
       assert.equal(options.method ?? "GET", "GET");
-      if (url === path) return Response.json({ id, name: "A/B", bpm: 128 });
+      if (url === path)
+        return Response.json({ id, name: "A/B", bpm: 128, difficulty: 13.3 });
       assert.equal(url, path + "/audio");
       return new Response(bytes, { headers: { "Content-Type": type } });
     },
@@ -153,26 +154,68 @@ test("The workbench loads the selected song's original audio and BPM without cre
     ["audio/mpeg", "mp3"],
   ]) {
     type = mime;
-    const { audio, bpm } = await songFile(id, signal);
+    const { audio, bpm, difficulty } = await songFile(id, signal);
     assert.equal(audio.name, "A_B." + extension);
     assert.equal(audio.type, mime);
     assert.deepEqual(new Uint8Array(await audio.arrayBuffer()), bytes);
     assert.equal(bpm, 128);
+    assert.equal(difficulty, 13.3);
   }
   assert.equal(spy.mock.callCount(), 8);
 });
 
-test("Inference sends model_id and density, omits absent BPM", async (t) => {
+test("A missing chart rating leaves the target blank, while an explicit zero is preserved", async (t) => {
+  let rated = false;
+  t.mock.method(globalThis, "fetch", async (url: string) =>
+    url.endsWith("/audio")
+      ? new Response("audio", { headers: { "Content-Type": "audio/ogg" } })
+      : Response.json({ name: "Track", difficulty: 0, has_difficulty: rated }),
+  );
+  const load = () => songFile("example", new AbortController().signal);
+  assert.equal((await load()).difficulty, undefined);
+  rated = true;
+  assert.equal((await load()).difficulty, 0);
+});
+
+test("A v1 model never receives a difficulty left over from the selected song or previous model", async (t) => {
   const spy = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ status: "queued" }),
   );
-  await submit(new File(["abc"], "曲目.ogg"), "timing-v1", 1.15, "");
+  await submit(
+    new File(["abc"], "曲目.ogg"),
+    { id: "timing-v1", fixed_density: 1 },
+    "",
+    "14.7",
+  );
   const sent = spy.mock.calls[0].arguments[1] as RequestInit;
   const payload = sent.body as FormData;
-  assert.equal(payload.get("density"), "1.15");
+  assert.equal(payload.get("density"), "1");
   assert.equal(payload.get("model_id"), "timing-v1");
   assert.equal(payload.has("bpm"), false);
+  assert.equal(payload.has("difficulty"), false);
   assert.equal((payload.get("file") as File).name, "曲目.ogg");
+});
+test("AdaLN inference requires a finite nonnegative target, independent of density and BPM", async (t) => {
+  const spy = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ status: "queued" }),
+  );
+  const file = new File(["abc"], "曲目.ogg");
+  const model = {
+    id: "ar-conditional",
+    config: { model: { difficulty_fusion: "adaln" as const } },
+  };
+  for (const value of ["", " ", "-0.1", "Infinity", "NaN", "1e39", "1e999"]) {
+    await assert.rejects(submit(file, model, "128", value), /目标定数/);
+  }
+  assert.equal(spy.mock.callCount(), 0);
+  for (const value of ["14.7", "0"]) {
+    await submit(file, model, "128", value);
+    const body = (spy.mock.calls.at(-1)!.arguments[1] as RequestInit)
+      .body as FormData;
+    assert.equal(body.get("difficulty"), value);
+    assert.equal(body.get("density"), "1");
+    assert.equal(body.get("bpm"), "128");
+  }
 });
 test("Publication errors surface and deletion accepts 204", async (t) => {
   const spy = t.mock.method(globalThis, "fetch", async (url: string) =>

@@ -14,7 +14,7 @@ import type { Job, Model, Song } from "@/types/studio";
 import {
   busy,
   percent,
-  modelLabel,
+  jobLabel,
   playbackKey,
   sameAudioVersions,
 } from "@/lib/studio";
@@ -166,7 +166,7 @@ export function Preview({
           job={job}
           reference={song && matchOriginal(job, [song])}
           jobs={jobs}
-          source={model ? modelLabel(model) : job.model_id}
+          source={jobLabel(job, model)}
           versions={onSelect && jobs ? sameAudioVersions(job, jobs) : []}
           models={models}
           onSelect={onSelect}
