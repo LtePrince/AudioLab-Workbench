@@ -64,7 +64,7 @@ export function releaseGroups(models: Model[]) {
   return [...groups.entries()];
 }
 
-export function batchTitle(m: Model) {
+export function batchTitle(m: Model | Run) {
   switch (m.stage) {
     case "planner":
       return "节奏规划器";
@@ -81,7 +81,7 @@ export function batchTitle(m: Model) {
   }
 }
 
-export function batchDescription(m: Model, run?: Run) {
+export function batchDescription(m: Model | Run, run?: Run) {
   switch (m.stage) {
     case "planner":
       return "训练音频编码器和起音规划器。此阶段只输出起音时刻，可用于后续编排训练。";

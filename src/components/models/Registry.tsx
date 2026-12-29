@@ -18,11 +18,12 @@ import {
   representative,
   selectedBatch,
   selectedRevision,
+  type RouteRevision,
 } from "@/lib/models/catalog";
 import { routeOf, statusNames } from "@/lib/models/routes";
 import { modelLabel } from "@/lib/studio";
 import { Notice, Loading } from "@/components/layout/Notice";
-import type { Model, ReleaseAction } from "@/types/studio";
+import type { Model, ReleaseAction, Run } from "@/types/studio";
 import { LiveTraining } from "@/components/training/LiveTraining";
 import { TrainingBatch } from "./TrainingBatch";
 import { RouteList } from "./RouteList";
@@ -32,11 +33,13 @@ import css from "./Registry.module.css";
 
 export function Registry({
   initialModel = "",
+  initialRun = "",
   initialRoute = "",
   initialQuery = "",
   initialStatus = "",
 }: {
   initialModel?: string;
+  initialRun?: string;
   initialRoute?: string;
   initialQuery?: string;
   initialStatus?: string;
@@ -49,6 +52,7 @@ export function Registry({
   const [routeId, route] = useState(initialRoute);
   const [expanded, expand] = useState(true);
   const [selected, select] = useState(initialModel);
+  const [selectedRun, selectRun] = useState(initialModel ? "" : initialRun);
   const [query, search] = useState(initialQuery);
   const [status, filter] = useState(
     Object.hasOwn(statusNames, initialStatus) ? initialStatus : "",
@@ -63,7 +67,7 @@ export function Registry({
   const choices = entries.filter(
     (e) =>
       !filtering ||
-      e.groups.length ||
+      e.revisions.length ||
       (!status && matches(query, e.route.title, e.route.id, e.route.subtitle)),
   );
   const current =
@@ -73,23 +77,39 @@ export function Registry({
     entries.find((e) => e.route.id === routeId) ??
     choices.find((e) => e.groups.some((b) => representative(b).is_default)) ??
     choices.find((e) => e.groups.some((b) => b.run?.status === "running")) ??
-    choices.find((e) => e.groups.length) ??
+    choices.find((e) => e.revisions.length) ??
     choices[0];
   const active = routeId === "ledger" ? routeId : current?.route.id;
-  const revision = current && selectedRevision(current, selected);
+  const revision = current && selectedRevision(current, selected, selectedRun);
   const batch =
-    revision && (selectedBatch(revision, selected) ?? revision.groups[0]);
+    revision &&
+    (revision.groups.find((g) => g.checkpoints[0].run === selectedRun) ??
+      selectedBatch(revision, selected) ??
+      revision.groups[0]);
   const model = batch && representative(batch, selected);
-  const config = model?.config?.model;
+  const pending =
+    !batch && revision
+      ? (revision.pending.find((r) => r.run === selectedRun) ??
+        revision.pending[0])
+      : undefined;
+  const config = model?.config?.model ?? pending?.plan?.recipe?.model;
   const counts = all.filter(
     (m) => m.available && m.status === "published" && m.stage !== "planner",
   ).length;
   const error = feeds.find((feed) => feed.error)?.error;
 
-  function navigate(id: string, model = "", q = query, state = status) {
+  function navigate(
+    id: string,
+    target?: Model | Run,
+    q = query,
+    state = status,
+  ) {
+    const model = target && "id" in target ? target.id : "";
+    const run = target && !model ? target.run : "";
     expand(true);
     route(id);
     select(model);
+    selectRun(run);
     search(q);
     filter(state);
     confirmResult("");
@@ -97,6 +117,7 @@ export function Registry({
     const params = new URLSearchParams();
     if (model) params.set("model", model);
     else if (id) params.set("route", id);
+    if (run) params.set("run", run);
     if (q) params.set("q", q);
     if (state) params.set("status", state);
     window.history.replaceState(
@@ -131,13 +152,19 @@ export function Registry({
       wait("");
     }
   }
-  const openModel = (model: Model) => navigate("", model.id);
+  const openModel = (model: Model) => navigate("", model);
+  function openRevision(next: RouteRevision) {
+    const group = selectedBatch(next, selected) ?? next.groups[0];
+    if (group) openModel(representative(group, selected));
+    else if (next.pending[0]?.route)
+      navigate(next.pending[0].route, next.pending[0]);
+  }
   function toggleRoute(id: string) {
     if (id === active) expand(!expanded);
     else navigate(id);
   }
   const ledger = () => {
-    navigate("ledger", "", "", "");
+    navigate("ledger", undefined, "", "");
   };
   return (
     <>
@@ -150,7 +177,7 @@ export function Registry({
             value={query}
             placeholder="搜索路线、版本、批次或轮次，如 E210"
             onChange={(e) => {
-              navigate("", "", e.target.value);
+              navigate("", undefined, e.target.value);
             }}
           />
         </label>
@@ -158,7 +185,7 @@ export function Registry({
           aria-label="发布状态"
           value={status}
           onChange={(e) => {
-            navigate("", "", query, e.target.value);
+            navigate("", undefined, query, e.target.value);
           }}
         >
           <option value="">全部状态</option>
@@ -201,11 +228,10 @@ export function Registry({
             active={active}
             expanded={expanded}
             selected={revision}
-            modelId={selected}
             filtering={filtering}
             loaded={!!releases.data}
             toggle={toggleRoute}
-            choose={openModel}
+            choose={openRevision}
           />
           <div className={css.more}>
             <button aria-pressed={active === "ledger"} onClick={ledger}>
@@ -235,10 +261,10 @@ export function Registry({
                     <Waypoints />
                     {current.route.title}
                   </h2>
-                  {model && (
+                  {revision && (
                     <div className={css.inline}>
                       <small>
-                        {model.architecture} · {model.version}
+                        {revision.family} · {revision.version}
                       </small>
                       <a className="text-link" href="#training-batches">
                         查看训练批次 ↓
@@ -285,20 +311,27 @@ export function Registry({
                   </div>
                 )}
               </section>
-              {revision && batch && model ? (
+              {revision ? (
                 <>
-                  <TrainingBatch
-                    group={batch}
-                    model={model}
-                    choose={openModel}
-                    update={update}
-                    waiting={waiting}
-                  />
+                  {pending ? (
+                    <TrainingBatch pending={pending} />
+                  ) : (
+                    batch &&
+                    model && (
+                      <TrainingBatch
+                        group={batch}
+                        model={model}
+                        choose={openModel}
+                        update={update}
+                        waiting={waiting}
+                      />
+                    )
+                  )}
                   <TrainingList
                     key={revision.id}
                     revision={revision}
                     active={batch}
-                    selected={model.id}
+                    selected={model?.id ?? ""}
                     choose={openModel}
                   />
                 </>

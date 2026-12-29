@@ -18,33 +18,24 @@ function marks(m: Model, run?: Run) {
   ].filter(Boolean);
 }
 
-type Props = {
+type SavedBatch = {
   group: Batch;
   model: Model;
   choose: (m: Model) => void;
   waiting: string;
   update: (m: Model, a: ReleaseAction) => void;
 };
-export function TrainingBatch({
-  group,
-  model,
-  choose,
-  waiting,
-  update,
-}: Props) {
-  const { checkpoints, run } = group;
+export function TrainingBatch(props: SavedBatch | { pending: Run }) {
+  const run = "pending" in props ? props.pending : props.group.run;
+  const item = "pending" in props ? props.pending : props.model;
+  const model = "model" in props ? props.model : undefined;
   const info = trainingInfo(run, model);
-  const index = checkpoints.indexOf(model);
-  const marked = checkpoints.filter(
-    (m) =>
-      m.is_default || m.status === "published" || m.epoch === run?.best_epoch,
-  );
   return (
     <section className={"card " + css.panel} id="batch-weights" tabIndex={-1}>
       <div className={css.topline}>
         <h2>
           <Layers3 />
-          {batchTitle(model)}
+          {batchTitle(item)}
         </h2>
         {run && (
           <Link
@@ -58,18 +49,18 @@ export function TrainingBatch({
       </div>
       <div className={css.batchMeta}>
         <span className="version">{info.kind}</span>
-        <strong>{model.run}</strong>
+        <strong>{item.run}</strong>
         <span title={info.fingerprint}>数据集 {info.dataset}</span>
       </div>
-      <p>{batchDescription(model, run)}</p>
-      {(model.planner_id || info.parent || run?.updates != null) && (
+      <p>{batchDescription(item, run)}</p>
+      {(model?.planner_id || info.parent || run?.updates != null) && (
         <div className={css.deps}>
           {info.parent && (
             <Link href={"/models?model=" + encodeURIComponent(info.parent)}>
               来源权重 {info.parent} ↗
             </Link>
           )}
-          {model.planner_id && (
+          {model?.planner_id && (
             <Link
               href={"/models?model=" + encodeURIComponent(model.planner_id)}
             >
@@ -81,6 +72,27 @@ export function TrainingBatch({
           )}
         </div>
       )}
+      {"pending" in props ? (
+        <small>
+          已完成 {props.pending.epoch} / {props.pending.epochs}{" "}
+          轮，尚未保存权重。
+        </small>
+      ) : (
+        <BatchWeights {...props} />
+      )}
+    </section>
+  );
+}
+
+function BatchWeights({ group, model, choose, waiting, update }: SavedBatch) {
+  const { checkpoints, run } = group;
+  const index = checkpoints.indexOf(model);
+  const marked = checkpoints.filter(
+    (m) =>
+      m.is_default || m.status === "published" || m.epoch === run?.best_epoch,
+  );
+  return (
+    <>
       <div className={css.epoch}>
         <label htmlFor="epoch">保存轮次</label>
         <select
@@ -152,6 +164,6 @@ export function TrainingBatch({
         waiting={waiting}
         update={update}
       />
-    </section>
+    </>
   );
 }

@@ -17,23 +17,12 @@ export function representative(batch: Batch, selected?: string) {
 export function batches(models: Model[], runs: Run[]) {
   const grouped = new Map<string, Batch>();
   for (const model of models) {
-    const id = [
-      model.route,
-      model.stage,
-      model.architecture,
-      model.version,
-      model.run,
-    ].join("/");
+    const id = revisionKey(model) + "/" + model.run;
     if (!grouped.has(id))
       grouped.set(id, {
         id,
         run: runs.find(
-          (r) =>
-            r.run === model.run &&
-            r.architecture === model.architecture &&
-            r.version === model.version &&
-            r.stage === model.stage &&
-            r.route === model.route,
+          (r) => r.run === model.run && revisionKey(r) === revisionKey(model),
         ),
         checkpoints: [],
       });
@@ -65,56 +54,56 @@ export function managedPublications(log: Publication[], models: Model[]) {
   return log.filter((event) => visible.has(event.model_id));
 }
 
-// A vocabulary change can give the same architecture a different weight version.
-// Keep that version in the batch key so checkpoints never cross training runs.
+// The API computes version from the network, audio settings and vocabulary,
+// including for training runs that have not saved their first checkpoint yet.
 export type RouteRevision = {
   id: string;
   family: string;
+  version: string;
   groups: Batch[];
   pending: Run[];
 };
-const architectureKey = (item: Model | Run) =>
-  [
-    item.route,
-    item.stage,
-    item.architecture,
-    item.architecture_key ?? item.version,
-  ].join("/");
+const revisionKey = (item: Model | Run) =>
+  [item.route, item.stage, item.architecture, item.version].join("/");
 
 function routeRevisions(groups: Batch[], models: Model[], runs: Run[]) {
-  const firstSaved = new Map<string, number>();
-  for (const model of models) {
-    if (!model.created) continue;
-    const key = architectureKey(model);
-    const stamp = Date.parse(model.created);
+  const firstSeen = new Map<string, number>();
+  function recordDate(key: string, date?: string | null) {
+    if (!date) return;
+    const stamp = Date.parse(date);
     if (Number.isFinite(stamp))
-      firstSaved.set(key, Math.min(stamp, firstSaved.get(key) ?? Infinity));
+      firstSeen.set(key, Math.min(stamp, firstSeen.get(key) ?? Infinity));
   }
+  for (const model of models) recordDate(revisionKey(model), model.created);
   const versions = new Map<string, RouteRevision>();
-  for (const group of groups) {
-    const m = group.checkpoints[0];
-    const key = architectureKey(m);
-    if (!versions.has(key)) {
-      versions.set(key, {
-        id: key,
-        family: m.architecture,
-        groups: [],
-        pending: [],
-      });
-    }
-    versions.get(key)!.groups.push(group);
+  function revisionFor(item: Model | Run) {
+    const id = revisionKey(item);
+    const existing = versions.get(id);
+    if (existing) return existing;
+    const revision: RouteRevision = {
+      id,
+      family: item.architecture,
+      version: item.version,
+      groups: [],
+      pending: [],
+    };
+    versions.set(id, revision);
+    return revision;
   }
+  for (const group of groups)
+    revisionFor(group.checkpoints[0]).groups.push(group);
   // The training feed may arrive before a run saves its first checkpoint.
   const saved = new Set(models.map((model) => model.run));
   for (const run of runs) {
-    if (!saved.has(run.run))
-      versions.get(architectureKey(run))?.pending.push(run);
+    if (saved.has(run.run)) continue;
+    const revision = revisionFor(run);
+    revision.pending.push(run);
+    if (!revision.groups.length) recordDate(revision.id, run.started_at);
   }
   return [...versions.entries()]
     .sort(
       ([a], [b]) =>
-        (firstSaved.get(b) ?? 0) - (firstSaved.get(a) ?? 0) ||
-        a.localeCompare(b),
+        (firstSeen.get(b) ?? 0) - (firstSeen.get(a) ?? 0) || a.localeCompare(b),
     )
     .map(([, revision]) => revision);
 }
@@ -129,29 +118,27 @@ export function catalog(
   return routes.map((route) => {
     const matchRoute = matches(query, route.title, route.subtitle, route.id);
     const approved = models.filter((m) => routeOf(m) === route);
+    const matchItem = (item: Model | Run) =>
+      matchRoute ||
+      matches(
+        query,
+        item.architecture,
+        item.stage ?? "",
+        item.run,
+        ("id" in item ? item.dataset : item.plan?.dataset) ?? "",
+        names.get(item.run) ?? "",
+        item.version,
+        batchTitle(item),
+        ...("id" in item ? [item.id, "E" + item.epoch] : []),
+      );
     const local = approved.filter(
-      (m) =>
-        (!status || m.status === status) &&
-        (matchRoute ||
-          matches(
-            query,
-            m.architecture,
-            m.stage ?? "",
-            m.run,
-            m.dataset ?? "",
-            names.get(m.run) ?? "",
-            m.id,
-            m.version,
-            "E" + m.epoch,
-            batchTitle(m),
-          )),
+      (m) => (!status || m.status === status) && matchItem(m),
     );
     const groups = batches(local, runs);
-    const revisions = routeRevisions(
-      groups,
-      approved,
-      query.trim() || status ? [] : runs,
-    );
+    const visibleRuns = status
+      ? []
+      : runs.filter((run) => routeOf(run) === route && matchItem(run));
+    const revisions = routeRevisions(groups, approved, visibleRuns);
     return { route, groups, revisions };
   });
 }
@@ -169,7 +156,19 @@ export function selectedBatch(
   );
 }
 
-export function selectedRevision(entry: RouteEntry, modelId: string) {
+export function selectedRevision(
+  entry: RouteEntry,
+  modelId: string,
+  runName = "",
+) {
+  if (runName) {
+    const pinned = entry.revisions.find(
+      (revision) =>
+        revision.pending.some((run) => run.run === runName) ||
+        revision.groups.some((group) => group.checkpoints[0].run === runName),
+    );
+    if (pinned) return pinned;
+  }
   const batch = selectedBatch(entry, modelId);
   return batch
     ? entry.revisions.find((revision) => revision.groups.includes(batch))

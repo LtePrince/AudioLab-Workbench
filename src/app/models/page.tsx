@@ -6,6 +6,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{
     model?: string;
+    run?: string;
     route?: string;
     q?: string;
     status?: string;
@@ -14,6 +15,7 @@ export default async function Page({
   const params = await searchParams;
   const read = (value: unknown) => (typeof value === "string" ? value : "");
   const model = read(params.model),
+    run = read(params.run),
     route = read(params.route);
   const q = read(params.q),
     status = read(params.status);
@@ -26,8 +28,9 @@ export default async function Page({
         subtitle="查看训练进度，按路线和轮次管理模型发布。"
       />
       <Registry
-        key={JSON.stringify([model, route, q, status])}
+        key={JSON.stringify([model, run, route, q, status])}
         initialModel={model}
+        initialRun={run}
         initialRoute={route}
         initialQuery={q}
         initialStatus={status}

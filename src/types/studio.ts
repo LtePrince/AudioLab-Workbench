@@ -100,6 +100,7 @@ export type Run = {
   plan?: {
     device?: string;
     dataset?: string;
+    recipe?: Model["config"];
     parent?: { id: string; encoder_only?: boolean } | null;
   };
   run: string;

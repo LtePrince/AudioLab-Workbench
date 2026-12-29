@@ -14,7 +14,7 @@ import css from "./Registry.module.css";
 
 type Props = {
   revision: RouteRevision;
-  active: Batch;
+  active?: Batch;
   selected: string;
   choose: (model: Model) => void;
 };
@@ -59,7 +59,7 @@ export function TrainingList({ revision, active, selected, choose }: Props) {
           训练批次
         </h2>
         <small>
-          当前架构 · {datasets.size > 0 && <>{datasets.size} 个数据集 · </>}
+          当前版本 · {datasets.size > 0 && <>{datasets.size} 个数据集 · </>}
           {rows.length} 批训练
         </small>
       </div>
@@ -109,7 +109,7 @@ export function TrainingList({ revision, active, selected, choose }: Props) {
             <div
               key={batch?.id ?? name}
               className={css.batchRow}
-              aria-current={batch === active ? "true" : undefined}
+              aria-current={batch && batch === active ? "true" : undefined}
             >
               <div>
                 <strong>{name}</strong>

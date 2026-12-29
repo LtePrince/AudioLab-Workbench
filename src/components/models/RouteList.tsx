@@ -1,11 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import {
-  representative,
-  selectedBatch,
-  type RouteEntry,
-  type RouteRevision,
-} from "@/lib/models/catalog";
-import type { Model } from "@/types/studio";
+import type { RouteEntry, RouteRevision } from "@/lib/models/catalog";
 import css from "./Registry.module.css";
 
 type Props = {
@@ -13,11 +7,10 @@ type Props = {
   active?: string;
   expanded: boolean;
   selected?: RouteRevision;
-  modelId: string;
   filtering: boolean;
   loaded: boolean;
   toggle: (id: string) => void;
-  choose: (model: Model) => void;
+  choose: (revision: RouteRevision) => void;
 };
 
 export function RouteList({
@@ -25,7 +18,6 @@ export function RouteList({
   active,
   expanded,
   selected,
-  modelId,
   filtering,
   loaded,
   toggle,
@@ -58,8 +50,6 @@ export function RouteList({
                 <ol aria-label={route.title + " 技术迭代"}>
                   {revisions.map((revision) => {
                     const { groups } = revision;
-                    const batch = selectedBatch(revision, modelId) ?? groups[0];
-                    const model = representative(batch, modelId);
                     const count = groups.reduce(
                       (n, g) => n + g.checkpoints.length,
                       0,
@@ -72,10 +62,10 @@ export function RouteList({
                               ? "true"
                               : undefined
                           }
-                          onClick={() => choose(model)}
+                          onClick={() => choose(revision)}
                         >
                           <strong>{revision.family}</strong>
-                          <code>{model.version}</code>
+                          <code>{revision.version}</code>
                           <small>
                             {groups.length + revision.pending.length} 批训练 ·{" "}
                             {count} 份权重

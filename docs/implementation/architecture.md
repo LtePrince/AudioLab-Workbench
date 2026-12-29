@@ -143,11 +143,13 @@ AudioLab-Workbench/
 
 [routes.ts](../../src/lib/models/routes.ts) 按后端的 `route` 和 `stage` 共同判定管理范围。Two-Stage Generation 对应 `two-stage` 的 `planner`、`arranger`、`joint`，E2E AR 对应 `e2e-AR` 的 `ar`。Diffusion 在前端暂以 `diffusion` 同时作为路线和阶段标识，后端尚未接入该训练路线。旧架构名不会自动映射到新路线。
 
-[RouteList](../../src/components/models/RouteList.tsx) 展开当前路线的架构列表。[catalog.ts](../../src/lib/models/catalog.ts) 按路线、阶段、架构名和 `architecture_key` 归集训练，按首次保存时间从新到旧排列架构。该标识覆盖模型和音频配置。同一架构换词表时，权重的 `version` 可能不同。版本号随选中的批次展示，权重按批次和版本隔离、按保存轮次排序。模型直链用权重 ID 定位并展开所属路线。右侧配置取自 `GET /models` 返回的 `config.model`。
+[RouteList](../../src/components/models/RouteList.tsx) 展开当前路线的版本列表。[catalog.ts](../../src/lib/models/catalog.ts) 按路线、阶段、架构名和 `version` 归集训练。`version` 由模型、音频配置和词表共同决定。即使 `architecture_key` 相同，单动作和双动作词表也会生成独立的版本条目。列表按首次保存时间从新到旧排序，尚无权重时用训练开始时间。每个版本独立统计批次和权重，批次内按保存轮次排序。
+
+模型直链用权重 ID 定位并展开所属路线。尚无权重的版本用 `route` 和 `run` 定位，从 `GET /training` 返回的 `plan.recipe.model` 读取配置。首份权重出现后保留当前选择，展示 `GET /models` 的 `config.model` 和该批次的权重操作。
 
 同步事件自回归批次从 `GET /training` 的 `projection` 读取训练语料的四轨投影规则，说明每轨同一时刻的动作上限、长按松键是否计入上限，以及同轨长按重叠和动作超限时的取舍。缺少匹配配置时不填入默认值。
 
-[TrainingList](../../src/components/models/TrainingList.tsx) 仅展示所选架构的批次。全局搜索和发布状态先筛选权重，面板内的训练类型和数据集筛选只影响批次列表。全局未筛选时，还会列出该架构已登记但尚无权重的训练，允许打开曲线。[trainingBatches.ts](../../src/lib/models/trainingBatches.ts) 按 `GET /training` 的 `plan.parent` 区分从零训练、整模初始化和编码器迁移，编排阶段单列。仅知道来源权重 ID 时标为「权重初始化」。数据集按完整指纹筛选，优先展示 `dataset_name`，缺失时显示前 12 位指纹。发布记录按可见权重过滤，工作台推理选择器仍读取全部已发布且可用的权重。
+[TrainingList](../../src/components/models/TrainingList.tsx) 仅展示所选版本的批次。全局搜索包括尚未保存权重的训练，按发布状态筛选时只展示匹配的权重。面板内的训练类型和数据集筛选只影响批次列表。[trainingBatches.ts](../../src/lib/models/trainingBatches.ts) 按 `GET /training` 的 `plan.parent` 区分从零训练、整模初始化和编码器迁移，编排阶段单列。仅知道来源权重 ID 时标为「权重初始化」。数据集按完整指纹筛选，优先展示 `dataset_name`，缺失时显示前 12 位指纹。发布记录按可见权重过滤，工作台推理选择器仍读取全部已发布且可用的权重。
 
 [LiveTraining](../../src/components/training/LiveTraining.tsx) 和 [RunProgress](../../src/components/training/RunProgress.tsx) 使用 `GET /api/v1/training`。后端读取独立训练进程每轮写入的状态，`epoch` 表示已完成轮数，`updates` 表示累计更新步数。训练中的当前轮次按已完成轮数加一显示，达到目标后等待最终状态。最新权重来自最近含 `model_id` 的历史行。[visualization/training.ts](../../src/lib/visualization/training.ts) 取最近 10 轮的训练加验证平均耗时估算剩余时间，缺少分轮耗时时使用 `epoch_seconds`。
 

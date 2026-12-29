@@ -277,7 +277,7 @@ test("Checkpoint selection, version boundaries and training data survive new sav
   assert.equal(items[0].epoch, 370);
 });
 
-test("One architecture includes independent datasets and post-training without mixing weights", () => {
+test("Vocabulary versions split identical architectures while grouping runs of the same version", () => {
   const base = {
     ...ar,
     architecture_key: "architecture-a",
@@ -338,23 +338,39 @@ test("One architecture includes independent datasets and post-training without m
   ];
   const get = (q = "") => catalog(checkpoints, records, q, "")[1];
   const entry = get();
-  assert.equal(entry.revisions.length, 2);
+  assert.equal(entry.revisions.length, 3);
   const revision = selectedRevision(entry, base.id)!;
-  assert.equal(selectedRevision(entry, post.id), revision);
+  const secondRevision = selectedRevision(entry, second.id)!;
+  assert.equal(revision.family, secondRevision.family);
+  assert.equal(revision.version, base.version);
+  assert.equal(secondRevision.version, second.version);
+  assert.notEqual(revision.id, secondRevision.id);
+  assert.equal(selectedRevision(entry, post.id), secondRevision);
   assert.notEqual(selectedRevision(entry, different.id), revision);
-  assert.deepEqual(selectedBatch(revision, post.id)?.checkpoints, [post]);
+  assert.deepEqual(selectedBatch(secondRevision, post.id)?.checkpoints, [post]);
   assert.deepEqual(
     selectedBatch(revision, base.id)?.checkpoints.map((m) => m.epoch),
     [210, 400],
   );
-  const rows = trainingRows(revision);
   assert.deepEqual(
-    rows.map((r) => [r.name, r.kind, r.dataset, r.parent]),
+    trainingRows(revision).map((r) => [r.name, r.kind, r.dataset, r.parent]),
+    [[base.run, "基模训练", "4k_v1", null]],
+  );
+  assert.deepEqual(
+    trainingRows(secondRevision).map((r) => [
+      r.name,
+      r.kind,
+      r.dataset,
+      r.parent,
+    ]),
     [
-      [base.run, "基模训练", "4k_v1", null],
       [post.run, "后训练", "4k_v2", second.id],
       [second.run, "基模训练", "4k_v2", null],
     ],
+  );
+  assert.deepEqual(
+    get(second.version).revisions.map((r) => r.id),
+    [secondRevision.id],
   );
   assert.deepEqual(
     get("4k_v2").groups.map((g) => g.run?.run),
@@ -363,32 +379,84 @@ test("One architecture includes independent datasets and post-training without m
   assert.equal(get("corpus-b").groups.length, 2);
   assert.equal(get("trial").groups.length, 0);
 });
-test("Only runs of the current architecture without saved weights appear as pending", () => {
+test("Pending runs stay in their version before and after the first checkpoint", () => {
+  const architecture_key = "shared-architecture";
+  const saved = { ...ar, architecture_key };
   const pending = {
     ...run,
+    architecture_key,
     run: "pending",
     epoch: 0,
     plan: { dataset: "abcdefghijklmnop", parent: null },
   };
+  const single = {
+    ...pending,
+    run: "ar-4k-1a-async-v1",
+    version: "single-action",
+    dataset_name: "4k_single_v1",
+  };
   const runs = [
-    run,
+    { ...run, architecture_key },
     pending,
-    { ...pending, run: "other", version: "v3" },
+    single,
     { ...pending, run: "unverified", route: "unknown" },
   ];
-  const entry = catalog([ar, model(400)], runs, "", "")[1];
-  assert.deepEqual(entry.revisions[0].pending, [pending]);
-  const row = trainingRows(entry.revisions[0]).find(
-    (r) => r.name === pending.run,
-  )!;
+  const [twoStage, entry, diffusion] = catalog([saved], runs, "", "");
+  assert.equal(twoStage.revisions.length, 0);
+  assert.equal(diffusion.revisions.length, 0);
+  assert.equal(entry.revisions.length, 2);
+  const revision = selectedRevision(entry, saved.id)!;
+  assert.deepEqual(revision.pending, [pending]);
+  const waiting = entry.revisions.find((r) => r.version === single.version)!;
+  assert.notEqual(waiting.id, revision.id);
+  assert.deepEqual(waiting.groups, []);
+  assert.deepEqual(waiting.pending, [single]);
+  assert.equal(selectedRevision(entry, saved.id, single.run), waiting);
+  assert.deepEqual(
+    trainingRows(waiting).map((r) => r.name),
+    [single.run],
+  );
+  const row = trainingRows(revision).find((r) => r.name === pending.run)!;
   assert.equal(row.batch, undefined);
   assert.equal(row.dataset, "abcdefghijkl");
   assert.equal(row.fingerprint, pending.plan.dataset);
   assert.equal(row.kind, "基模训练");
+  for (const q of [single.run, single.version, single.dataset_name]) {
+    const filtered = catalog([saved], runs, q, "")[1];
+    assert.deepEqual(filtered.revisions, [waiting]);
+  }
+  const drafts = catalog([saved], runs, "", "draft")[1];
+  assert.equal(drafts.revisions.length, 1);
+  assert.deepEqual(drafts.revisions[0].pending, []);
+
+  const first = model(20, {
+    architecture_key,
+    id: single.run + "--e000020",
+    run: single.run,
+    version: single.version,
+  });
+  const updated = catalog([saved, first], runs, "", "")[1];
+  assert.equal(updated.revisions.length, 2);
+  const ready = selectedRevision(updated, first.id)!;
+  assert.equal(ready.id, waiting.id);
+  assert.equal(selectedRevision(updated, saved.id, single.run), ready);
   assert.equal(
-    catalog([ar], runs, "", "draft")[1].revisions[0].pending.length,
-    0,
+    selectedRevision(updated, saved.id, "missing"),
+    selectedRevision(updated, saved.id),
   );
+  assert.deepEqual(ready.pending, []);
+  assert.deepEqual(ready.groups[0].checkpoints, [first]);
+  assert.equal(ready.groups[0].run, single);
+  assert.equal(selectedRevision(updated, saved.id)?.id, revision.id);
+});
+
+test("A route with no saved model can still show its first pending version", () => {
+  const entry = catalog([], [run], "", "")[1];
+  assert.equal(entry.revisions.length, 1);
+  const selected = selectedRevision(entry, "")!;
+  assert.equal(selected.version, run.version);
+  assert.deepEqual(selected.groups, []);
+  assert.deepEqual(selected.pending, [run]);
 });
 test("Encoder transfers, arranger stages and incomplete provenance remain distinct", () => {
   const encoder = {
