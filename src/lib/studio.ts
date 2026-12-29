@@ -1,5 +1,12 @@
 import type { Chart, Job, Model } from "@/types/studio";
 
+export const TARGET_DIFFICULTY = { min: 0, max: 20, step: 0.1 };
+
+export function initialDifficulty(value?: number): string {
+  const { min, max } = TARGET_DIFFICULTY;
+  return value != null && value >= min && value <= max ? value.toFixed(1) : "";
+}
+
 export function readyModels(models: Model[]) {
   return models
     .filter((m) => m.status === "published" && m.available)

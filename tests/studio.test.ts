@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Generator } from "@/components/studio/Generator";
 import { PreviewSettingsProvider } from "@/hooks/usePreviewSettings";
 import {
+  initialDifficulty,
   readyModels,
   modelLabel,
   time,
@@ -33,7 +34,16 @@ const release: Model = {
   is_default: false,
   available: true,
 };
-test("Target difficulty is always visible, only enabled for the selected AdaLN model", () => {
+test("The target slider preserves an explicit zero and never clamps unknown ratings", () => {
+  for (const value of [undefined, NaN, Infinity, -1, 20.1]) {
+    assert.equal(initialDifficulty(value), "");
+  }
+  assert.equal(initialDifficulty(0), "0.0");
+  assert.equal(initialDifficulty(13.3), "13.3");
+  assert.equal(initialDifficulty(16), "16.0");
+  assert.equal(initialDifficulty(20), "20.0");
+});
+test("The target difficulty slider is only enabled for the selected AdaLN model", () => {
   const conditioned: Model = {
     ...release,
     id: "conditional",
@@ -64,12 +74,17 @@ test("Target difficulty is always visible, only enabled for the selected AdaLN m
   for (const baseline of [release, plain]) {
     const html = render(baseline);
     assert.match(html, /目标定数/);
-    assert.match(html, /id="difficulty"[^>]*disabled/);
+    assert.match(html, /id="difficulty"[^>]*type="range"[^>]*disabled/);
+    assert.match(html, /<output for="difficulty"[^>]*>暂不支持<\/output>/);
     assert.doesNotMatch(html, /id="density"|固定密度/);
   }
   const html = render(conditioned);
   assert.match(html, /目标定数/);
-  assert.match(html, /id="difficulty"[^>]*min="0"[^>]*step="any"[^>]*required/);
+  assert.match(
+    html,
+    /id="difficulty"[^>]*type="range"[^>]*min="0"[^>]*max="20"[^>]*step="0.1"/,
+  );
+  assert.match(html, /<output for="difficulty"[^>]*>拖动选择<\/output>/);
   assert.doesNotMatch(html, /id="difficulty"[^>]*disabled|id="density"/);
   assert.match(html, /id="bpm"/);
 });

@@ -125,7 +125,7 @@ AudioLab-Workbench/
 
 `Generator` 通过 [readyModels](../../src/lib/studio.ts) 筛选已发布且权重可用的模型，默认版本排在前面。模型提供 `fixed_density` 时沿用指定值。拖入本地文件先验证数量、后缀、非空和 128 MiB 上限，再通过 `submit` 提交。后端负责音频解码和时长等校验。
 
-工作台和 [submit](../../src/lib/api/client.ts) 共同通过 `supportsDifficulty` 检查所选权重的 `config.model.difficulty_fusion`。值为 `adaln` 时启用目标定数并要求有限、非负的数值。旧权重缺少该配置或配置为 `none` 时禁用输入框，提交时忽略已填值。推理记录和同曲对比使用任务保存的 `Job.difficulty`，原谱信息使用 `Song.difficulty`。模型版本页从权重配置或训练配方读取定数调制方式。
+工作台和 [submit](../../src/lib/api/client.ts) 共同通过 `supportsDifficulty` 检查所选权重的 `config.model.difficulty_fusion`。值为 `adaln` 时启用目标定数滑块，范围为 0 至 20，步长为 0.1。滑块支持拖动和方向键调节，实时显示一位小数。未选择与数值 0 分开处理。没有原谱定数时，须由用户主动选择后再提交。旧权重缺少该配置或配置为 `none` 时禁用滑块，提交时省略 `difficulty`。推理记录和同曲对比使用任务保存的 `Job.difficulty`，原谱信息使用 `Song.difficulty`。模型版本页从权重配置或训练配方读取定数调制方式。
 
 `onCreated` 把新任务交给 `Workbench`，触发任务列表刷新并定位到预览区域。[Preview](../../src/components/playback/Preview.tsx) 根据任务状态选择等待、进度、失败或播放器视图。预览使用 `result` 返回的完整音符，下载使用 `chart` 或 `package`。浏览器不参与投影、模型事件编码或曲包生成。
 

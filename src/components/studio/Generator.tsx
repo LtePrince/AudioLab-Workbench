@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import { message } from "@/hooks/useFeed";
 import {
+  initialDifficulty,
   modelLabel,
   readyModels,
   supportsDifficulty,
+  TARGET_DIFFICULTY,
   validateFile,
 } from "@/lib/studio";
 import { releaseGroups } from "@/lib/models/routes";
@@ -53,6 +55,14 @@ export function Generator({
   const active = available.find((m) => m.id === selected);
   const valid = !!active;
   const conditioned = supportsDifficulty(active);
+  const target = conditioned && difficulty !== "" ? Number(difficulty) : null;
+  const targetLabel = conditioned
+    ? target == null
+      ? "拖动选择"
+      : target.toFixed(1)
+    : active
+      ? "暂不支持"
+      : "请选择模型";
   const field = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(!!initialSong);
   useEffect(() => {
@@ -63,12 +73,7 @@ export function Generator({
         if (controller.signal.aborted) return;
         setFile(audio);
         if (bpm >= 30 && bpm <= 300) setBpm(String(bpm));
-        if (
-          difficulty != null &&
-          Number.isFinite(difficulty) &&
-          difficulty >= 0
-        )
-          setDifficulty(String(difficulty));
+        setDifficulty(initialDifficulty(difficulty));
       })
       .catch((e) => {
         if (!controller.signal.aborted) warn(message(e));
@@ -243,24 +248,37 @@ export function Generator({
       </div>
       <div className="tuning">
         <div>
-          <label htmlFor="difficulty">目标定数</label>
+          <div className="field-line">
+            <label htmlFor="difficulty">目标定数</label>
+            <output
+              htmlFor="difficulty"
+              className={target == null ? "muted" : undefined}
+            >
+              {targetLabel}
+            </output>
+          </div>
           <input
             id="difficulty"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            required={conditioned}
-            value={conditioned ? difficulty : ""}
-            placeholder={
-              conditioned
-                ? "例如 14.7"
-                : active
-                  ? "当前模型不支持"
-                  : "请选择模型"
-            }
+            className="slider"
+            type="range"
+            {...TARGET_DIFFICULTY}
+            value={target ?? TARGET_DIFFICULTY.min}
+            aria-valuetext={targetLabel}
             disabled={!conditioned || posting || reading}
-            onChange={(e) => setDifficulty(e.target.value)}
+            onChange={(e) => setDifficulty(e.currentTarget.value)}
+            // An untouched range already sits at zero. Explicitly choosing it
+            // doesn't fire a change event.
+            onPointerUp={(e) => {
+              if (conditioned && target == null)
+                setDifficulty(e.currentTarget.value);
+            }}
+            onKeyDown={(e) => {
+              if (target == null && e.key === "Home") setDifficulty("0");
+            }}
+            style={{
+              backgroundSize:
+                ((target ?? 0) / TARGET_DIFFICULTY.max) * 100 + "% 100%",
+            }}
           />
         </div>
         <div>
@@ -291,7 +309,13 @@ export function Generator({
       <button
         className="primary generate"
         type="submit"
-        disabled={!file || posting || !valid || running}
+        disabled={
+          !file ||
+          posting ||
+          !valid ||
+          running ||
+          (conditioned && target == null)
+        }
       >
         {posting || running ? (
           <LoaderCircle size={18} className="spin" />
